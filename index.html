@@ -40,6 +40,22 @@
       --aviso-texto: #92400e;
       --tooltip-fondo: #1f2937;
       --tooltip-texto: #ffffff;
+
+      /* Encabezado y botón ＋: degradado morado → violeta → fucsia */
+      --degradado: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #c026d3 100%);
+
+      /* Colores de las categorías: 8 tonos revisados para daltonismo (en este orden),
+         más un gris (0) para "Otros". Cada categoría guarda su NÚMERO, no el color:
+         así de noche se cambia solo a su versión nocturna */
+      --serie-0: #7c8594;  /* gris (Otros) */
+      --serie-1: #257de0;  /* azul */
+      --serie-2: #f47230;  /* naranja */
+      --serie-3: #00b894;  /* aqua */
+      --serie-4: #f2a600;  /* amarillo */
+      --serie-5: #ee7fac;  /* rosa */
+      --serie-6: #008a17;  /* verde */
+      --serie-7: #6a4ce2;  /* violeta */
+      --serie-8: #ec4647;  /* rojo */
     }
 
     /* ===== Colores de NOCHE 🌙 (solo cambian las variables) ===== */
@@ -70,6 +86,19 @@
       --aviso-texto: #fde68a;
       --tooltip-fondo: #e5e7eb;
       --tooltip-texto: #0f172a;
+
+      --degradado: linear-gradient(135deg, #3730a3 0%, #6d28d9 55%, #a21caf 100%);
+
+      /* Los mismos 8 tonos, en su versión para fondo oscuro (también revisados) */
+      --serie-0: #8b95a7;
+      --serie-1: #338ced;
+      --serie-2: #e76624;
+      --serie-3: #00a888;
+      --serie-4: #d28e05;
+      --serie-5: #e24d8b;
+      --serie-6: #0aac23;
+      --serie-7: #9887ef;
+      --serie-8: #eb6263;
     }
 
     /* "hidden" SIEMPRE esconde, aunque otra regla diga display: flex
@@ -84,8 +113,8 @@
       background-color: var(--fondo);
       color: var(--texto);
       max-width: 480px;
-      margin: 40px auto;
-      padding: 0 16px;
+      margin: 0 auto;
+      padding: 0 16px 90px; /* abajo: espacio para que la barra de pestañas no tape nada */
       transition: background-color 0.4s, color 0.4s; /* cambio suave entre día y noche */
     }
 
@@ -508,6 +537,233 @@
       background-color: var(--fondo);
     }
 
+    /* ===== Encabezado de colores ===== */
+    .encabezado {
+      background: var(--degradado);
+      color: #ffffff;
+      text-align: center;
+      /* Mismo ancho que las tarjetas, separado de la orilla de arriba y con las 4 esquinas
+         redondeadas (antes iba pegado arriba y más ancho, y parecía "cortado") */
+      margin: 16px 0;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px var(--sombra);
+    }
+
+    /* Renglón de arriba: nombre a la izquierda, tema a la derecha */
+    .fila-encabezado {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .encabezado h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    /* El selector de tema, transparente para que combine con el degradado */
+    .encabezado .selector-tema {
+      margin: 0;
+    }
+
+    .encabezado .selector-tema select {
+      padding: 5px 8px;
+      font-size: 14px;
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;   /* forma de "pastilla" */
+      cursor: pointer;
+    }
+
+    .encabezado .selector-tema select:focus {
+      border-color: #ffffff;
+    }
+
+    /* La lista que se despliega va en colores normales (si no, saldría blanco sobre blanco) */
+    .encabezado .selector-tema option {
+      color: #1f2937;
+      background-color: #ffffff;
+    }
+
+    .encabezado .boton-mes {
+      color: #ffffff;
+    }
+
+    .encabezado .boton-mes:hover {
+      background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .encabezado .boton-mes:disabled {
+      opacity: 0.35;
+    }
+
+    .mes-actual {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .mes-actual::first-letter {
+      text-transform: uppercase; /* "diciembre de 2026" → "Diciembre de 2026" */
+    }
+
+    /* ===== Tarjeta del total ===== */
+    .tarjeta-total {
+      text-align: center;
+    }
+
+    .etiqueta-total {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    .tarjeta-total .total {
+      color: var(--acento);
+      font-size: 38px;
+      margin: 2px 0 14px;
+    }
+
+    .texto-presupuesto {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    #titulo-lista {
+      margin-top: 24px;
+    }
+
+    /* ===== Barra de pestañas (abajo, fija) ===== */
+    .barra-pestanas {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);   /* centrada, igual que el resto de la app */
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      background-color: var(--tarjeta);
+      border-top: 1px solid var(--borde);
+      box-shadow: 0 -4px 16px var(--sombra);
+      padding-bottom: env(safe-area-inset-bottom); /* la rayita de abajo de los iPhone */
+      z-index: 20;
+    }
+
+    .barra-pestanas button {
+      flex: 1;                        /* las 3 del mismo ancho */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      margin: 0;
+      padding: 8px 0 10px;
+      font-size: 12px;
+      color: var(--texto-suave);
+      background-color: transparent;
+      border-radius: 0;
+    }
+
+    .barra-pestanas button:hover {
+      background-color: var(--resaltado);
+    }
+
+    /* La pestaña elegida: de color y con una rayita arriba */
+    .barra-pestanas button[aria-selected="true"] {
+      color: var(--acento);
+      box-shadow: inset 0 3px 0 var(--acento);
+    }
+
+    .icono-pestana {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* ===== Texto de ayuda chiquito (debajo de un campo) ===== */
+    .ayuda {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--texto-suave);
+    }
+
+    /* Un botón que se ve como enlace (le gana al estilo general de "button") */
+    .enlace {
+      margin: 0;
+      padding: 0;
+      font-size: inherit;
+      font-weight: 600;
+      color: var(--acento);
+      background-color: transparent;
+      text-decoration: underline;
+    }
+
+    .enlace:hover {
+      background-color: transparent;
+      color: var(--principal-oscuro);
+    }
+
+    /* ===== Colores de categoría ===== */
+    /* Circulito con el emoji, teñido con el color de su categoría (--color-cat lo pone JavaScript) */
+    .chip-categoria {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      font-size: 18px;
+      background-color: color-mix(in srgb, var(--color-cat) 22%, transparent);
+      box-shadow: inset 0 0 0 2px var(--color-cat);
+    }
+
+    .izquierda {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* Leyenda de la gráfica */
+    .leyenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: var(--texto-suave);
+    }
+
+    .leyenda li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .punto {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--color-cat);
+    }
+
+    /* Pedacitos de cada columna: una orilla del color de la tarjeta los separa */
+    .pedazo {
+      stroke: var(--tarjeta);
+      stroke-width: 1.5px;
+    }
+
+    .columna-grupo:hover .pedazo {
+      opacity: 0.85;
+    }
+
+    /* Fondo suave detrás del mes que estás viendo */
+    .fondo-elegido {
+      fill: var(--resaltado);
+    }
+
     /* ===== Selector "Desglose por" ===== */
     .fila-desglose {
       display: flex;
@@ -557,8 +813,7 @@
        Va AL FINAL a propósito: si hay empate, en CSS gana la regla que está más abajo */
     @media (max-width: 480px) {
       body {
-        margin: 16px auto;      /* menos espacio arriba */
-        padding: 0 12px;
+        padding: 0 12px 90px;   /* un poco menos de orilla a los lados */
       }
 
       .tarjeta {
@@ -616,17 +871,27 @@
 </head>
 <body>
 
-  <h1>💸 Mis Gastos</h1>
-
-  <!-- Elegir día, noche o automático -->
-  <div class="selector-tema">
-    <label for="selector-tema" class="solo-lectores">Tema</label>
-    <select id="selector-tema">
-      <option value="auto">🕐 Automático</option>
-      <option value="dia">☀️ Día</option>
-      <option value="noche">🌙 Noche</option>
-    </select>
-  </div>
+  <!-- ===== ENCABEZADO de colores: el nombre de la app y el mes que estás viendo ===== -->
+  <header class="encabezado">
+    <!-- Renglón de arriba: el nombre de la app y el tema (está aquí para cambiarlo desde cualquier pestaña) -->
+    <div class="fila-encabezado">
+      <h1>💸 Mis Gastos</h1>
+      <div class="selector-tema">
+        <label for="selector-tema" class="solo-lectores">Tema</label>
+        <select id="selector-tema">
+          <option value="auto">🕐 Auto</option>
+          <option value="dia">☀️ Día</option>
+          <option value="noche">🌙 Noche</option>
+        </select>
+      </div>
+    </div>
+    <!-- Flechas para cambiar de mes (se esconden en Ajustes, donde no hacen falta) -->
+    <div class="navegacion-mes" id="navegacion-mes">
+      <button type="button" class="boton-mes" id="mes-anterior" title="Mes anterior">‹</button>
+      <p class="mes-actual" id="nombre-mes"></p>
+      <button type="button" class="boton-mes" id="mes-siguiente" title="Mes siguiente">›</button>
+    </div>
+  </header>
 
   <!-- Solo aparece si el navegador no deja guardar datos -->
   <p class="aviso" id="aviso-guardado" hidden>
@@ -634,122 +899,144 @@
     Abre la app desde su dirección web o en otro navegador.
   </p>
 
-  <!-- Resumen: total del mes y cuánto va en cada categoría -->
-  <section class="tarjeta">
-    <!-- Flechas para cambiar de mes -->
-    <div class="navegacion-mes">
-      <button type="button" class="boton-mes" id="mes-anterior" title="Mes anterior">‹</button>
-      <p class="etiqueta">Gastado en <span id="nombre-mes"></span></p>
-      <button type="button" class="boton-mes" id="mes-siguiente" title="Mes siguiente">›</button>
-    </div>
-    <p class="total" id="total-mes">$0.00</p>
+  <!-- ===== PESTAÑA 1: 🏠 INICIO (lo del día a día) ===== -->
+  <section class="pestana" id="pestana-inicio" role="tabpanel" aria-labelledby="tab-inicio">
+    <!-- Tarjeta de colores con el total y el presupuesto -->
+    <div class="tarjeta tarjeta-total">
+      <p class="etiqueta-total">Gastado este mes</p>
+      <p class="total" id="total-mes">$0.00</p>
+      <!-- Barra del presupuesto: cuánto llevas de tu límite del mes -->
+      <div class="barra-fondo barra-grande" id="fondo-presupuesto">
+        <div class="barra" id="barra-presupuesto"></div>
+      </div>
+      <p class="texto-presupuesto" id="texto-presupuesto"></p>
 
-    <!-- Barra del presupuesto: cuánto llevas de tu límite del mes -->
-    <div class="barra-fondo barra-grande" id="fondo-presupuesto">
-      <div class="barra" id="barra-presupuesto"></div>
-    </div>
-    <p class="etiqueta" id="texto-presupuesto"></p>
-
-    <!-- Elegir cómo agrupar el desglose -->
-    <div class="fila-desglose">
-      <label for="agrupar">Desglose por</label>
-      <select id="agrupar">
-        <option value="categoria">Categoría</option>
-        <option value="metodo">Método de pago</option>
-      </select>
+      <!-- <details> se abre y cierra solito al dar clic en <summary>, ¡sin JavaScript! -->
+      <details id="ajuste-presupuesto">
+        <summary>🎯 Cambiar presupuesto</summary>
+        <form id="form-presupuesto" class="fila-presupuesto">
+          <input type="number" id="campo-presupuesto" min="1" step="1" placeholder="Ej. 3000"
+                 aria-label="Presupuesto del mes" required>
+          <button type="submit">Guardar</button>
+        </form>
+      </details>
     </div>
 
-    <ul id="lista-categorias"></ul>
+    <!-- Formulario para registrar un gasto (también sirve para editar) -->
+    <form id="form-gasto" class="tarjeta">
+      <h2 class="titulo-tarjeta" id="titulo-formulario">➕ Nuevo gasto</h2>
 
-    <!-- <details> se abre y cierra solito al dar clic en <summary>, ¡sin JavaScript! -->
-    <details id="ajuste-presupuesto">
-      <summary>🎯 Cambiar presupuesto</summary>
-      <form id="form-presupuesto" class="fila-presupuesto">
-        <input type="number" id="campo-presupuesto" min="1" step="1" placeholder="Ej. 3000" required>
-        <button type="submit">Guardar</button>
-      </form>
-    </details>
+      <label for="monto">Monto (MXN)</label>
+      <input type="number" id="monto" min="0" step="0.01" placeholder="Ej. 150" required>
+
+      <label for="categoria">Categoría</label>
+      <!-- Las opciones las crea JavaScript con TU lista de categorías (al final: "➕ Nueva categoría…") -->
+      <select id="categoria" required></select>
+      <!-- Aviso: dónde se modifican las categorías (el "enlace" te lleva a esa pestaña) -->
+      <p class="ayuda">
+        Para modificar tus categorías, ve a
+        <button type="button" class="enlace" id="ir-a-ajustes">⚙️ Ajustes</button>.
+      </p>
+
+      <label for="fecha">Fecha</label>
+      <input type="date" id="fecha" required>
+
+      <label for="metodo">Método de pago</label>
+      <select id="metodo" required></select>
+
+      <label for="nota">Nota (opcional)</label>
+      <input type="text" id="nota" placeholder="Ej. Tacos con amigos">
+
+      <button type="submit" id="boton-guardar">Agregar gasto</button>
+      <!-- type="button" para que NO envíe el formulario; "hidden" lo esconde hasta que editemos -->
+      <button type="button" id="boton-cancelar" class="boton-secundario" hidden>Cancelar edición</button>
+    </form>
+
+    <h2 id="titulo-lista">Mis gastos</h2>
+    <ul id="lista-gastos"></ul>
   </section>
 
-  <!-- Gráfica: cuánto gastaste en cada uno de los últimos 6 meses -->
-  <section class="tarjeta">
-    <h2 class="titulo-tarjeta">📊 Gastos por mes</h2>
-    <p class="etiqueta">Toca una columna para ver ese mes.</p>
+  <!-- ===== PESTAÑA 2: 📊 RESUMEN (¿en qué se me fue?) ===== -->
+  <section class="pestana" id="pestana-resumen" role="tabpanel" aria-labelledby="tab-resumen" hidden>
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">🍩 ¿En qué se fue?</h2>
+      <!-- Elegir cómo agrupar el desglose -->
+      <div class="fila-desglose">
+        <label for="agrupar">Desglose por</label>
+        <select id="agrupar">
+          <option value="categoria">Categoría</option>
+          <option value="metodo">Método de pago</option>
+        </select>
+      </div>
+      <ul id="lista-categorias"></ul>
+    </section>
 
-    <div class="grafica-contenedor">
-      <!-- SVG = dibujo hecho con figuras (líneas, rectángulos, texto). JavaScript lo llena -->
-      <svg id="grafica" viewBox="0 0 400 200" role="group" aria-label="Gráfica de gastos por mes"></svg>
-      <div class="tooltip" id="tooltip" hidden></div>
-    </div>
+    <!-- Gráfica: cuánto gastaste en cada uno de los últimos 6 meses, por categoría -->
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">📊 Gastos por mes</h2>
+      <p class="etiqueta">Cada color es una categoría. Toca una columna para ver ese mes.</p>
 
-    <!-- Los mismos datos en tabla, para leerlos sin pasar el mouse -->
-    <details class="tabla-detalle">
-      <summary>Ver como tabla</summary>
-      <table class="tabla-meses">
-        <thead>
-          <tr><th>Mes</th><th>Total</th></tr>
-        </thead>
-        <tbody id="tabla-meses"></tbody>
-      </table>
-    </details>
+      <div class="grafica-contenedor">
+        <!-- SVG = dibujo hecho con figuras (líneas, rectángulos, texto). JavaScript lo llena -->
+        <svg id="grafica" viewBox="0 0 400 200" role="group" aria-label="Gráfica de gastos por mes"></svg>
+        <div class="tooltip" id="tooltip" hidden></div>
+      </div>
+      <!-- Leyenda: qué color es cada categoría -->
+      <ul class="leyenda" id="leyenda-grafica"></ul>
+
+      <!-- Los mismos datos en tabla, para leerlos sin pasar el mouse -->
+      <details class="tabla-detalle">
+        <summary>Ver como tabla</summary>
+        <table class="tabla-meses">
+          <thead>
+            <tr><th>Mes</th><th>Total</th></tr>
+          </thead>
+          <tbody id="tabla-meses"></tbody>
+        </table>
+      </details>
+    </section>
   </section>
 
-  <!-- Formulario para registrar un gasto nuevo -->
-  <form id="form-gasto" class="tarjeta">
-
-    <label for="monto">Monto (MXN)</label>
-    <input type="number" id="monto" min="0" step="0.01" placeholder="Ej. 150" required>
-
-    <label for="categoria">Categoría</label>
-    <!-- Las opciones las crea JavaScript con TU lista de categorías (al final: "➕ Nueva categoría…") -->
-    <select id="categoria" required></select>
-
-    <label for="fecha">Fecha</label>
-    <input type="date" id="fecha" required>
-
-    <label for="metodo">Método de pago</label>
-    <select id="metodo" required></select>
-
-    <label for="nota">Nota (opcional)</label>
-    <input type="text" id="nota" placeholder="Ej. Tacos con amigos">
-
-    <button type="submit" id="boton-guardar">Agregar gasto</button>
-    <!-- type="button" para que NO envíe el formulario; "hidden" lo esconde hasta que editemos -->
-    <button type="button" id="boton-cancelar" class="boton-secundario" hidden>Cancelar edición</button>
-
-  </form>
-
-  <!-- Aquí aparecerá la lista de gastos (la llenaremos con JavaScript en el Paso 3) -->
-  <h2 id="titulo-lista">Mis gastos</h2>
-  <ul id="lista-gastos"></ul>
-
-  <!-- Tus categorías: agregar y quitar desde la app -->
-  <section class="tarjeta">
-    <h2 class="titulo-tarjeta">🗂️ Mis categorías</h2>
-    <p class="etiqueta">
-      Quitar una categoría no borra los gastos que ya la usan. Para ponerle emoji, escríbelo al inicio: "☕ Café".
-    </p>
-    <details>
-      <summary>Ver y editar (<span id="cuenta-categorias">0</span>)</summary>
+  <!-- ===== PESTAÑA 3: ⚙️ AJUSTES (lo que cambias de vez en cuando) ===== -->
+  <section class="pestana" id="pestana-ajustes" role="tabpanel" aria-labelledby="tab-ajustes" hidden>
+    <!-- Tus categorías: agregar y quitar desde la app -->
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">🗂️ Mis categorías (<span id="cuenta-categorias">0</span>)</h2>
+      <p class="etiqueta">
+        Quitar una categoría no borra los gastos que ya la usan. Para ponerle emoji, escríbelo al inicio: "☕ Café".
+      </p>
       <ul class="lista-catalogo" id="catalogo-categorias"></ul>
       <form id="form-nueva-categoria" class="fila-presupuesto">
         <input type="text" id="nueva-categoria" placeholder="Ej. ☕ Café" aria-label="Nueva categoría" required>
         <button type="submit">Agregar</button>
       </form>
-    </details>
+    </section>
+
+    <!-- Respaldo: descargar tus datos a un archivo o cargarlos desde uno -->
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">💾 Respaldo</h2>
+      <p class="etiqueta">Descarga tus gastos a un archivo para no perderlos, o para pasarlos a otro navegador.</p>
+      <div class="botones-respaldo">
+        <button type="button" id="boton-exportar">⬇️ Descargar respaldo</button>
+        <button type="button" id="boton-importar" class="boton-secundario">⬆️ Importar respaldo</button>
+      </div>
+      <!-- El selector de archivos real va escondido; el botón de arriba lo "presiona" -->
+      <input type="file" id="campo-importar" accept=".json,application/json" hidden>
+    </section>
   </section>
 
-  <!-- Respaldo: descargar tus datos a un archivo o cargarlos desde uno -->
-  <section class="tarjeta">
-    <h2 class="titulo-tarjeta">💾 Respaldo</h2>
-    <p class="etiqueta">Descarga tus gastos a un archivo para no perderlos, o para pasarlos a otro navegador.</p>
-    <div class="botones-respaldo">
-      <button type="button" id="boton-exportar">⬇️ Descargar respaldo</button>
-      <button type="button" id="boton-importar" class="boton-secundario">⬆️ Importar respaldo</button>
-    </div>
-    <!-- El selector de archivos real va escondido; el botón de arriba lo "presiona" -->
-    <input type="file" id="campo-importar" accept=".json,application/json" hidden>
-  </section>
+  <!-- ===== BARRA DE PESTAÑAS (abajo, como en las apps del celular) ===== -->
+  <nav class="barra-pestanas" role="tablist" aria-label="Secciones de la app">
+    <button type="button" role="tab" id="tab-inicio" data-pestana="inicio" aria-controls="pestana-inicio" aria-selected="true">
+      <span class="icono-pestana">🏠</span>Inicio
+    </button>
+    <button type="button" role="tab" id="tab-resumen" data-pestana="resumen" aria-controls="pestana-resumen" aria-selected="false">
+      <span class="icono-pestana">📊</span>Resumen
+    </button>
+    <button type="button" role="tab" id="tab-ajustes" data-pestana="ajustes" aria-controls="pestana-ajustes" aria-selected="false">
+      <span class="icono-pestana">⚙️</span>Ajustes
+    </button>
+  </nav>
 
   <script>
     // ===== 1. LOS DATOS =====
@@ -768,6 +1055,7 @@
     // que ya tienen su lista guardada las reciban (una sola vez)
     const CATEGORIAS_VERSION = 1;
     const EMOJI_SIN_EMOJI = "🏷️";      // para las categorías que escribas sin emoji
+    const NUM_COLORES = 8;              // colores de categoría (--serie-1 a --serie-8 en el CSS)
     const OPCION_NUEVA = "__nueva__";   // el "valor" de la opción "➕ Nueva categoría…"
 
     // Formas de pagar. "Sin especificar" es para los gastos de antes, que no lo tenían
@@ -913,11 +1201,66 @@
         }
         const nombre = c.nombre.trim();
         const emoji = typeof c.emoji === "string" && c.emoji !== "" ? c.emoji : EMOJI_SIN_EMOJI;
+        // El color es un NÚMERO del 0 al 8 (el 0 es el gris de "Otros")
+        const color = Number.isInteger(c.color) && c.color >= 0 && c.color <= NUM_COLORES ? c.color : null;
         if (nombre !== "" && !unicas.has(nombre.toLowerCase())) {
-          unicas.set(nombre.toLowerCase(), { nombre: nombre, emoji: emoji });
+          unicas.set(nombre.toLowerCase(), { nombre: nombre, emoji: emoji, color: color });
         }
       }
-      return [...unicas.values()];
+      return asignarColores([...unicas.values()]);
+    }
+
+    // A las categorías que no tienen color les da uno: "Otros" va en gris (0) y las demás
+    // toman el siguiente color libre, EN ORDEN (ese orden es el que se revisó para daltonismo).
+    // Una vez que una categoría tiene su color, ya no cambia: el color "sigue" a la categoría
+    function asignarColores(lista) {
+      const usados = new Set(lista.map((c) => c.color).filter((n) => Number.isInteger(n)));
+      let siguiente = 1;
+      let repetidos = 0;
+      for (const categoria of lista) {
+        if (Number.isInteger(categoria.color)) {
+          continue; // ya tenía su color: no se lo cambiamos
+        }
+        if (categoria.nombre.toLowerCase() === "otros") {
+          categoria.color = 0;
+          continue;
+        }
+        while (siguiente <= NUM_COLORES && usados.has(siguiente)) {
+          siguiente++;
+        }
+        if (siguiente <= NUM_COLORES) {
+          categoria.color = siguiente;
+          usados.add(siguiente);
+        } else {
+          // Ya se usaron los 8: se repiten (el emoji y el nombre siguen distinguiéndolas)
+          categoria.color = (repetidos % NUM_COLORES) + 1;
+          repetidos++;
+        }
+      }
+      return lista;
+    }
+
+    // "2026-12-20" → "20 dic"
+    function fechaCorta(fecha) {
+      const [anio, mes, dia] = fecha.split("-").map(Number);
+      return new Date(anio, mes - 1, dia).toLocaleDateString("es-MX", { day: "numeric", month: "short" }).replace(".", "");
+    }
+
+    // El circulito de color con el emoji de una categoría
+    function crearChip(nombreCategoria) {
+      const chip = document.createElement("span");
+      chip.className = "chip-categoria";
+      chip.textContent = buscarEmoji(nombreCategoria);
+      chip.style.setProperty("--color-cat", colorDeCategoria(nombreCategoria)); // variable de CSS desde JS
+      chip.setAttribute("aria-hidden", "true"); // el nombre ya se lee aparte
+      return chip;
+    }
+
+    // El color (como variable de CSS) de una categoría: "var(--serie-3)".
+    // Las que ya quitaste de tu lista salen en gris
+    function colorDeCategoria(nombreCategoria) {
+      const categoria = categorias.find((c) => c.nombre === nombreCategoria);
+      return "var(--serie-" + (categoria ? categoria.color : 0) + ")";
     }
 
     // Las categorías que ya usaste en algún gasto (con el emoji de las iniciales si coincide)
@@ -942,7 +1285,10 @@
       const hayGuardado = guardado !== null && Array.isArray(guardado.lista);
 
       if (hayGuardado && guardado.version === CATEGORIAS_VERSION) {
-        return limpiarCategorias(guardado.lista); // lo normal: tu lista tal como la dejaste
+        // Lo normal: tu lista tal como la dejaste (si alguna no tenía color, aquí se le da uno)
+        const lista = limpiarCategorias(guardado.lista);
+        guardarEnCajon(CLAVE_CATEGORIAS, JSON.stringify({ version: CATEGORIAS_VERSION, lista: lista }));
+        return lista;
       }
 
       // Primera vez (o versión vieja): juntar lo que había + las iniciales + las que usaste
@@ -989,6 +1335,7 @@
         return existente.nombre; // ya estaba: usar esa, sin repetirla
       }
       categorias.push(nueva);
+      asignarColores(categorias); // la nueva toma el siguiente color libre
       guardarCategorias();
       mostrarCategorias();
       return nueva.nombre;
@@ -1003,7 +1350,9 @@
       for (const categoria of categorias) {
         const li = document.createElement("li");
         const nombre = document.createElement("span");
-        nombre.textContent = categoria.emoji + " " + categoria.nombre;
+        nombre.className = "izquierda";
+        nombre.appendChild(crearChip(categoria.nombre));
+        nombre.appendChild(document.createTextNode(categoria.nombre));
 
         const botonQuitar = document.createElement("button");
         botonQuitar.type = "button";
@@ -1214,6 +1563,7 @@
       botonGuardar.textContent = "Guardar cambios";
       botonCancelar.hidden = false;
       formulario.classList.add("editando");
+      document.getElementById("titulo-formulario").textContent = "✏️ Editar gasto";
 
       mostrarGastos(); // redibujar para resaltar el gasto que editas
       formulario.scrollIntoView({ behavior: "smooth" }); // subir hasta el formulario
@@ -1231,6 +1581,7 @@
       botonGuardar.textContent = "Agregar gasto";
       botonCancelar.hidden = true;
       formulario.classList.remove("editando");
+      document.getElementById("titulo-formulario").textContent = "➕ Nuevo gasto";
 
       mostrarGastos(); // quitar el resaltado
     }
@@ -1396,6 +1747,49 @@
       );
     }
 
+    // Los "pedacitos" de la columna de un mes: cuánto fue de cada categoría.
+    // Van en el orden de tu lista de categorías (las que quitaste, al final),
+    // para que cada color quede siempre a la misma altura y sea fácil comparar meses
+    function partesDelMes(mes) {
+      const porCategoria = new Map();
+      for (const gasto of gastos) {
+        if (mesDe(gasto.fecha) === mes) {
+          porCategoria.set(gasto.categoria, (porCategoria.get(gasto.categoria) || 0) + gasto.monto);
+        }
+      }
+      const posicion = (nombre) => {
+        const i = categorias.findIndex((c) => c.nombre === nombre);
+        return i === -1 ? Infinity : i; // las que ya no están en la lista, al final
+      };
+      return [...porCategoria.entries()]
+        .sort((a, b) => posicion(a[0]) - posicion(b[0]))
+        .map(([nombre, monto]) => ({ nombre: nombre, monto: monto }));
+    }
+
+    // La leyenda: qué color es cada categoría (solo las que salen en la gráfica)
+    function mostrarLeyenda(meses) {
+      const leyenda = document.getElementById("leyenda-grafica");
+      leyenda.replaceChildren();
+      const vistas = new Set();
+      for (const mes of meses) {
+        for (const parte of partesDelMes(mes)) {
+          vistas.add(parte.nombre);
+        }
+      }
+      // En el mismo orden que los pedacitos
+      const ordenadas = categorias.map((c) => c.nombre).filter((n) => vistas.has(n))
+        .concat([...vistas].filter((n) => !categorias.some((c) => c.nombre === n)));
+      for (const nombre of ordenadas) {
+        const li = document.createElement("li");
+        const punto = document.createElement("span");
+        punto.className = "punto";
+        punto.style.setProperty("--color-cat", colorDeCategoria(nombre));
+        li.appendChild(punto);
+        li.appendChild(document.createTextNode(buscarEmoji(nombre) + " " + nombre));
+        leyenda.appendChild(li);
+      }
+    }
+
     function mostrarTooltip(xCentro, yArriba, mes, total) {
       tooltip.replaceChildren(); // vaciarlo
       const valor = document.createElement("strong");
@@ -1491,17 +1885,32 @@
           "aria-label": nombreDelMes(mes) + ": " + formatearDinero(total),
         });
 
+        // Zona invisible (para atinarle fácil); en el mes que ves, con un fondo suave
         grupo.appendChild(crearFigura("rect", {
-          class: "zona",
+          class: esElegido ? "zona fondo-elegido" : "zona",
           x: MARGEN_IZQ + banda * i, y: MARGEN_ARRIBA,
           width: banda, height: altoDibujo,
+          rx: 6,
         }));
 
+        // La columna, en pedacitos de colores (uno por categoría), de abajo hacia arriba
         if (alto > 0) {
-          grupo.appendChild(crearFigura("path", {
-            class: esElegido ? "columna elegida" : "columna",
-            d: columnaRedondeada(xCentro - anchoColumna / 2, yDe(total), anchoColumna, alto),
-          }));
+          const partes = partesDelMes(mes);
+          let acumulado = 0; // cuánto llevamos apilado
+          partes.forEach(function (parte, j) {
+            const yArriba = yDe(acumulado + parte.monto);
+            const yAbajo = yDe(acumulado);
+            const xIzq = xCentro - anchoColumna / 2;
+            const esElDeArriba = j === partes.length - 1;
+            // Solo el pedazo de hasta arriba lleva las esquinas redondeadas
+            const figura = esElDeArriba
+              ? crearFigura("path", { d: columnaRedondeada(xIzq, yArriba, anchoColumna, yAbajo - yArriba) })
+              : crearFigura("rect", { x: xIzq, y: yArriba, width: anchoColumna, height: yAbajo - yArriba });
+            figura.setAttribute("class", "pedazo");
+            figura.style.fill = colorDeCategoria(parte.nombre);
+            grupo.appendChild(figura);
+            acumulado += parte.monto;
+          });
         }
 
         // Nombre del mes abajo
@@ -1556,7 +1965,10 @@
         grafica.appendChild(textoLimite);
       }
 
-      // 4) La tabla con los mismos datos
+      // 4) La leyenda de colores
+      mostrarLeyenda(meses);
+
+      // 5) La tabla con los mismos datos
       tablaMeses.replaceChildren();
       for (let i = 0; i < meses.length; i++) {
         const fila = document.createElement("tr");
@@ -1589,6 +2001,7 @@
       // Usamos un Map porque las alcancías se van creando conforme aparecen los gastos:
       // así también salen las categorías que ya quitaste de tu lista
       const porGrupo = new Map();
+      const colorDeGrupo = new Map(); // el color de la barra de cada grupo
       let total = 0;
       for (const gasto of gastosDelMes) {
         total += gasto.monto;
@@ -1596,6 +2009,8 @@
           ? "💳 " + gasto.metodo
           : buscarEmoji(gasto.categoria) + " " + gasto.categoria;
         porGrupo.set(grupo, (porGrupo.get(grupo) || 0) + gasto.monto);
+        // Por categoría: el color de la categoría. Por método de pago: el morado de la app
+        colorDeGrupo.set(grupo, agruparPor === "metodo" ? "var(--acento)" : colorDeCategoria(gasto.categoria));
       }
 
       // Mostrar el nombre del mes y el total
@@ -1640,6 +2055,7 @@
         const barra = document.createElement("div");
         barra.className = "barra";
         barra.style.width = porcentaje + "%"; // el ancho depende del porcentaje
+        barra.style.backgroundColor = colorDeGrupo.get(grupo); // ...y el color, de su categoría
         barraFondo.appendChild(barra);
 
         elemento.appendChild(fila);
@@ -1674,11 +2090,12 @@
         info.className = "info-gasto";
 
         const principal = document.createElement("span");
-        principal.textContent = buscarEmoji(gasto.categoria) + " " + gasto.categoria + " · " + gasto.fecha;
+        principal.textContent = gasto.categoria; // el emoji ya va en el circulito
 
+        // Abajo, la fecha corta ("20 dic") y el método: así no se parte en el celular
         const detalle = document.createElement("small");
         detalle.className = "detalle-gasto";
-        detalle.textContent = "💳 " + gasto.metodo;
+        detalle.textContent = fechaCorta(gasto.fecha) + " · 💳 " + gasto.metodo;
         if (gasto.nota !== "") {
           detalle.textContent += " · " + gasto.nota;
         }
@@ -1717,7 +2134,13 @@
         derecha.appendChild(botonEditar);
         derecha.appendChild(botonBorrar);
 
-        elemento.appendChild(info);
+        // A la izquierda: el circulito de color + la info
+        const izquierda = document.createElement("span");
+        izquierda.className = "izquierda";
+        izquierda.appendChild(crearChip(gasto.categoria));
+        izquierda.appendChild(info);
+
+        elemento.appendChild(izquierda);
         elemento.appendChild(derecha);
         lista.appendChild(elemento);
       }
@@ -1828,6 +2251,38 @@
     botonCancelar.addEventListener("click", function () {
       terminarEdicion(); // salir sin guardar nada
     });
+
+    // ===== PESTAÑAS =====
+    const pestanas = ["inicio", "resumen", "ajustes"];
+    let pestanaActual = "inicio";
+
+    // Muestra una pestaña y esconde las otras
+    function mostrarPestana(nombre) {
+      pestanaActual = nombre;
+      for (const p of pestanas) {
+        document.getElementById("pestana-" + p).hidden = p !== nombre;
+        document.getElementById("tab-" + p).setAttribute("aria-selected", p === nombre ? "true" : "false");
+      }
+      // Las flechas de mes no hacen falta en Ajustes
+      document.getElementById("navegacion-mes").hidden = nombre === "ajustes";
+      // La gráfica se mide al dibujarse: estando escondida mide 0, así que se redibuja al mostrarse
+      if (nombre === "resumen") {
+        mostrarGrafica();
+      }
+      window.scrollTo(0, 0); // empezar desde arriba
+    }
+
+    for (const p of pestanas) {
+      document.getElementById("tab-" + p).addEventListener("click", function () {
+        mostrarPestana(p);
+      });
+    }
+
+    // El "enlace" del formulario que lleva a ⚙️ Ajustes (para modificar categorías)
+    document.getElementById("ir-a-ajustes").addEventListener("click", function () {
+      mostrarPestana("ajustes");
+    });
+
 
     // ===== 7. GUARDAR EL PRESUPUESTO =====
     formPresupuesto.addEventListener("submit", function (evento) {
