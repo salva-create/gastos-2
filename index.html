@@ -15,14 +15,20 @@
     /* ===== Colores de DÍA ☀️ (los normales) ===== */
     :root {
       color-scheme: light;     /* le dice al navegador que use controles claros */
-      --fondo: #f4f6fb;
+
+      /* 🎨 EL TONO de la app: un número del 0 al 360, como los grados de un círculo.
+         Todos los colores "de la app" se calculan a partir de él con oklch(luz intensidad tono).
+         Lo cambias con el círculo cromático de ⚙️ Ajustes (277 = el morado de siempre) */
+      --tono: 277;
+
+      --fondo: oklch(0.97 0.012 var(--tono));    /* casi blanco, con un toque de tu color */
       --tarjeta: #ffffff;
       --campo: #ffffff;        /* fondo de las cajas de texto */
       --texto: #1f2937;
-      --texto-suave: #6b7280;
-      --principal: #4f46e5;    /* fondo de los botones morados */
-      --principal-oscuro: #4338ca;
-      --acento: #4f46e5;       /* textos, barras y bordes morados */
+      --texto-suave: #5f6673;  /* un poco más oscuro, para leerse sobre cualquier fondo de color */
+      --principal: oklch(0.50 0.19 var(--tono));         /* fondo de los botones */
+      --principal-oscuro: oklch(0.44 0.17 var(--tono));  /* al pasar el mouse */
+      --acento: oklch(0.50 0.19 var(--tono));            /* títulos, barras y bordes de color */
       --borde: #e5e7eb;
       --sombra: rgba(0, 0, 0, 0.08);
 
@@ -33,16 +39,19 @@
       --amarillo: #eab308;
       --rojo: #dc2626;
       --rojo-fondo: #fee2e2;
-      --acento-fondo: #e0e7ff;
-      --resaltado: #eef2ff;
+      --acento-fondo: oklch(0.93 0.045 var(--tono));
+      --resaltado: oklch(0.96 0.025 var(--tono));
 
       --aviso-fondo: #fef3c7;
       --aviso-texto: #92400e;
       --tooltip-fondo: #1f2937;
       --tooltip-texto: #ffffff;
 
-      /* Encabezado y botón ＋: degradado morado → violeta → fucsia */
-      --degradado: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #c026d3 100%);
+      /* Encabezado: degradado de tu tono a un tono 45° más adelante en el círculo
+         (calc() hace la suma: 277 + 45 = 322, de morado a fucsia) */
+      --degradado: linear-gradient(135deg,
+        oklch(0.50 0.19 var(--tono)) 0%,
+        oklch(0.48 0.19 calc(var(--tono) + 45)) 100%);
 
       /* Colores de las categorías: 8 tonos revisados para daltonismo (en este orden),
          más un gris (0) para "Otros". Cada categoría guarda su NÚMERO, no el color:
@@ -61,15 +70,16 @@
     /* ===== Colores de NOCHE 🌙 (solo cambian las variables) ===== */
     [data-tema="noche"] {
       color-scheme: dark;      /* calendario, flechitas y barras de scroll en oscuro */
-      --fondo: #0f172a;
-      --tarjeta: #1e293b;
-      --campo: #0f172a;
+      /* De noche, la MISMA fórmula con menos luz: fondo y tarjetas oscuros con un toque de tu color */
+      --fondo: oklch(0.20 0.03 var(--tono));
+      --tarjeta: oklch(0.27 0.035 var(--tono));
+      --campo: oklch(0.20 0.03 var(--tono));
       --texto: #e5e7eb;
       --texto-suave: #94a3b8;
-      --principal: #4f46e5;
-      --principal-oscuro: #6366f1;   /* de noche el hover se ACLARA en vez de oscurecerse */
-      --acento: #a5b4fc;             /* morado más claro: el oscuro no se ve sobre fondo oscuro */
-      --borde: #334155;
+      --principal: oklch(0.50 0.19 var(--tono));
+      --principal-oscuro: oklch(0.44 0.17 var(--tono));
+      --acento: oklch(0.80 0.11 var(--tono));   /* tu color, pero CLARO: el oscuro no se ve sobre fondo oscuro */
+      --borde: oklch(0.36 0.04 var(--tono));
       --sombra: rgba(0, 0, 0, 0.4);
 
       --columna-suave: #6370d0;
@@ -79,15 +89,18 @@
       --amarillo: #facc15;
       --rojo: #f87171;
       --rojo-fondo: rgba(248, 113, 113, 0.15);
-      --acento-fondo: rgba(165, 180, 252, 0.15);
-      --resaltado: rgba(165, 180, 252, 0.12);
+      --acento-fondo: oklch(0.80 0.11 var(--tono) / 0.15);  /* el "/ 0.15" = 15% de opacidad */
+      --resaltado: oklch(0.80 0.11 var(--tono) / 0.12);
 
       --aviso-fondo: #422006;
       --aviso-texto: #fde68a;
       --tooltip-fondo: #e5e7eb;
       --tooltip-texto: #0f172a;
 
-      --degradado: linear-gradient(135deg, #3730a3 0%, #6d28d9 55%, #a21caf 100%);
+      /* El encabezado de noche: tu degradado, más oscuro */
+      --degradado: linear-gradient(135deg,
+        oklch(0.40 0.17 var(--tono)) 0%,
+        oklch(0.42 0.17 calc(var(--tono) + 45)) 100%);
 
       /* Los mismos 8 tonos, en su versión para fondo oscuro (también revisados) */
       --serie-0: #8b95a7;
@@ -682,6 +695,109 @@
       line-height: 1;
     }
 
+    /* ===== Círculo cromático ===== */
+    .rueda-contenedor {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 18px auto 12px;
+    }
+
+    /* El aro de colores: un degradado que va ALREDEDOR (conic), con la misma luz e intensidad
+       que usa la app, así ves exactamente el color que vas a obtener */
+    .rueda {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: conic-gradient(
+        oklch(0.62 0.19 0), oklch(0.62 0.19 30), oklch(0.62 0.19 60), oklch(0.62 0.19 90),
+        oklch(0.62 0.19 120), oklch(0.62 0.19 150), oklch(0.62 0.19 180), oklch(0.62 0.19 210),
+        oklch(0.62 0.19 240), oklch(0.62 0.19 270), oklch(0.62 0.19 300), oklch(0.62 0.19 330),
+        oklch(0.62 0.19 360));
+      /* "Agujero" en medio para que sea un aro. "closest-side" = medir hasta la ORILLA del
+         círculo (110px), no hasta la esquina: lo de adentro del 70% (77px) se vuelve transparente */
+      mask: radial-gradient(circle closest-side, transparent 70%, #000 71%);
+      -webkit-mask: radial-gradient(circle closest-side, transparent 70%, #000 71%);
+      cursor: pointer;
+      touch-action: none;   /* que al arrastrar el dedo no se mueva la página */
+    }
+
+    .rueda:focus-visible {
+      outline: 3px solid var(--acento);
+      outline-offset: 4px;
+    }
+
+    /* El circulito que marca tu tono: se gira con CSS según --tono (¡sin JavaScript!) */
+    .marcador {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 26px;
+      height: 26px;
+      margin: -13px 0 0 -13px;     /* centrarlo */
+      border-radius: 50%;
+      background: oklch(0.62 0.19 var(--tono));
+      border: 4px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      /* girar "tono" grados y luego subir hasta la mitad del aro (entre 77px y 110px) */
+      transform: rotate(calc(var(--tono) * 1deg)) translateY(-94px);
+      pointer-events: none;
+    }
+
+    /* La muestra del centro */
+    .muestra-color {
+      position: absolute;
+      inset: 40px;   /* un círculo dentro del agujero del aro */
+      border-radius: 50%;
+      background-color: var(--fondo);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .muestra-titulo {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--acento);
+    }
+
+    .muestra-boton {
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--degradado);
+      border-radius: 999px;
+    }
+
+    .colores-rapidos {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .colores-rapidos button {
+      margin: 0;
+      padding: 6px;
+      font-size: 22px;
+      line-height: 1;
+      background-color: transparent;
+      border-radius: 50%;
+    }
+
+    .colores-rapidos button:hover {
+      background-color: var(--resaltado);
+    }
+
+    #restablecer-color {
+      width: 100%;
+      margin-top: 10px;
+    }
+
     /* ===== Texto de ayuda chiquito (debajo de un campo) ===== */
     .ayuda {
       margin: 2px 0 0;
@@ -848,6 +964,49 @@
     // Lo que elegiste, guardado EN MEMORIA (localStorage solo sirve para recordarlo la próxima vez)
     let preferenciaTema = leerPreferenciaTema();
 
+    // ----- 🎨 Tu color (el "tono" del círculo cromático) -----
+    const CLAVE_TONO = "mi-tono";
+    const TONO_ORIGINAL = 277; // el morado de siempre
+
+    function leerTono() {
+      try {
+        const guardado = Number(localStorage.getItem(CLAVE_TONO));
+        // Number(null) da 0, así que revisamos que de verdad haya algo guardado
+        return localStorage.getItem(CLAVE_TONO) !== null && guardado >= 0 && guardado < 360 ? guardado : TONO_ORIGINAL;
+      } catch (error) {
+        return TONO_ORIGINAL;
+      }
+    }
+
+    let tonoActual = leerTono();
+
+    // Le dice al CSS cuál es tu tono: todos los colores se recalculan solos
+    function aplicarTono(tono) {
+      tonoActual = Math.round(tono) % 360;
+      document.documentElement.style.setProperty("--tono", tonoActual);
+      aplicarTema(); // para actualizar también el color de la barra del celular
+    }
+
+    // Convierte un color oklch a "#rrggbb". La barra del celular (theme-color) no entiende
+    // oklch en todos los teléfonos, así que hacemos la cuenta nosotros (son las fórmulas oficiales)
+    function oklchAHex(L, C, H) {
+      const h = H * Math.PI / 180;
+      const a = C * Math.cos(h), b = C * Math.sin(h);
+      const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+      const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+      const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+      const lineales = [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+      ];
+      return "#" + lineales.map(function (x) {
+        x = Math.min(1, Math.max(0, x)); // recortar lo que la pantalla no puede mostrar
+        const srgb = x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+        return Math.round(srgb * 255).toString(16).padStart(2, "0");
+      }).join("");
+    }
+
     function esDeNoche() {
       const hora = new Date().getHours(); // 0 a 23
       return hora >= HORA_NOCHE || hora < HORA_DIA;
@@ -861,11 +1020,14 @@
       }
       document.documentElement.dataset.tema = tema;
 
-      // En el celular, pintar la barra de arriba (la de la hora y la batería) del color del tema
-      document.getElementById("color-barra").content = tema === "noche" ? "#0f172a" : "#4f46e5";
+      // En el celular, pintar la barra de arriba (la de la hora y la batería) con TU color:
+      // de noche el fondo oscuro, de día el color del encabezado
+      document.getElementById("color-barra").content = tema === "noche"
+        ? oklchAHex(0.20, 0.03, tonoActual)
+        : oklchAHex(0.50, 0.19, tonoActual);
     }
 
-    aplicarTema();                    // ahora mismo, antes de dibujar
+    aplicarTono(tonoActual);          // tu color, ahora mismo, antes de dibujar (y aplica el tema)
     setInterval(aplicarTema, 60000);  // y revisar cada minuto (60,000 milisegundos)
   </script>
 </head>
@@ -999,6 +1161,36 @@
 
   <!-- ===== PESTAÑA 3: ⚙️ AJUSTES (lo que cambias de vez en cuando) ===== -->
   <section class="pestana" id="pestana-ajustes" role="tabpanel" aria-labelledby="tab-ajustes" hidden>
+    <!-- 🎨 Personalizar: elegir el color de la app con un círculo cromático -->
+    <section class="tarjeta">
+      <h2 class="titulo-tarjeta">🎨 Personaliza tu color</h2>
+      <p class="etiqueta">Toca o arrastra en el círculo. De noche, tu color se oscurece solo.</p>
+
+      <div class="rueda-contenedor">
+        <!-- role="slider": para lectores de pantalla y teclado es un "deslizador" de 0 a 359 -->
+        <div class="rueda" id="rueda-color" role="slider" tabindex="0"
+             aria-label="Color de la app" aria-valuemin="0" aria-valuemax="359" aria-valuenow="277"></div>
+        <!-- El marcador va FUERA del círculo: la "máscara" del aro escondería lo que esté adentro -->
+        <span class="marcador" aria-hidden="true"></span>
+        <!-- En medio: cómo se ve tu color (botón y título de muestra) -->
+        <div class="muestra-color" aria-hidden="true">
+          <span class="muestra-titulo">Aa</span>
+          <span class="muestra-boton">Botón</span>
+        </div>
+      </div>
+
+      <!-- Colores rápidos (cada uno es solo un número de tono) -->
+      <div class="colores-rapidos" id="colores-rapidos">
+        <button type="button" data-tono="277" aria-label="Morado">💜</button>
+        <button type="button" data-tono="250" aria-label="Azul">💙</button>
+        <button type="button" data-tono="190" aria-label="Turquesa">🩵</button>
+        <button type="button" data-tono="150" aria-label="Verde">💚</button>
+        <button type="button" data-tono="55" aria-label="Naranja">🧡</button>
+        <button type="button" data-tono="20" aria-label="Rojo">❤️</button>
+        <button type="button" data-tono="350" aria-label="Rosa">🩷</button>
+      </div>
+      <button type="button" class="boton-secundario" id="restablecer-color">↺ Regresar al morado original</button>
+    </section>
     <!-- Tus categorías: agregar y quitar desde la app -->
     <section class="tarjeta">
       <h2 class="titulo-tarjeta">🗂️ Mis categorías (<span id="cuenta-categorias">0</span>)</h2>
@@ -2384,6 +2576,75 @@
       aplicarTema();                                 // 2) aplicarlo YA
       guardarEnCajon(CLAVE_TEMA, preferenciaTema);   // 3) intentar guardarlo para la próxima vez
     });
+
+    // ===== 🎨 CÍRCULO CROMÁTICO =====
+    const rueda = document.getElementById("rueda-color");
+
+    // Nombre aproximado de un tono, para los lectores de pantalla ("Azul", "Verde"...)
+    function nombreDelTono(tono) {
+      const nombres = [[15, "Rosa"], [45, "Rojo"], [75, "Naranja"], [105, "Amarillo"], [165, "Verde"],
+        [215, "Turquesa"], [260, "Azul"], [300, "Morado"], [345, "Fucsia"], [360, "Rosa"]];
+      return nombres.find(([hasta]) => tono < hasta)[1];
+    }
+
+    // Cambia el color de la app (y lo guarda)
+    function elegirTono(tono) {
+      aplicarTono(tono);                           // (está en el <script> del <head>)
+      rueda.setAttribute("aria-valuenow", tonoActual);
+      rueda.setAttribute("aria-valuetext", nombreDelTono(tonoActual) + ", " + tonoActual + " grados");
+      guardarEnCajon(CLAVE_TONO, tonoActual);
+      mostrarGrafica(); // la gráfica tiene un fondo con tu color: redibujarla
+    }
+
+    // ¿En qué tono está el punto donde tocaste? Calculamos el ÁNGULO desde el centro del círculo.
+    // Math.atan2 da el ángulo de un punto (en radianes); lo pasamos a grados (0 = arriba, como el CSS)
+    function tonoDelPunto(evento) {
+      const caja = rueda.getBoundingClientRect();
+      const dx = evento.clientX - (caja.left + caja.width / 2);  // a la derecha del centro: positivo
+      const dy = evento.clientY - (caja.top + caja.height / 2);  // abajo del centro: positivo
+      const grados = Math.atan2(dx, -dy) * 180 / Math.PI;        // -180 a 180
+      return (grados + 360) % 360;                               // 0 a 359
+    }
+
+    // Tocar o hacer clic, y arrastrar
+    let arrastrando = false;
+    rueda.addEventListener("pointerdown", function (evento) {
+      arrastrando = true;
+      rueda.setPointerCapture(evento.pointerId); // seguir el dedo aunque se salga del círculo
+      elegirTono(tonoDelPunto(evento));
+    });
+    rueda.addEventListener("pointermove", function (evento) {
+      if (arrastrando) {
+        elegirTono(tonoDelPunto(evento));
+      }
+    });
+    rueda.addEventListener("pointerup", function () {
+      arrastrando = false;
+    });
+
+    // Con el teclado: flechas para mover el tono de 5 en 5
+    rueda.addEventListener("keydown", function (evento) {
+      const pasos = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5 };
+      if (evento.key in pasos) {
+        evento.preventDefault();
+        elegirTono((tonoActual + pasos[evento.key] + 360) % 360);
+      }
+    });
+
+    // Los colores rápidos (💜 💙 🩵 ...)
+    for (const boton of document.querySelectorAll("#colores-rapidos button")) {
+      boton.addEventListener("click", function () {
+        elegirTono(Number(boton.dataset.tono)); // data-tono="250" → 250
+      });
+    }
+
+    document.getElementById("restablecer-color").addEventListener("click", function () {
+      elegirTono(TONO_ORIGINAL);
+    });
+
+    // Que el círculo arranque marcando tu tono guardado
+    rueda.setAttribute("aria-valuenow", tonoActual);
+    rueda.setAttribute("aria-valuetext", nombreDelTono(tonoActual) + ", " + tonoActual + " grados");
   </script>
 
 </body>
