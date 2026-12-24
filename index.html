@@ -72,6 +72,12 @@
       --tooltip-texto: #0f172a;
     }
 
+    /* "hidden" SIEMPRE esconde, aunque otra regla diga display: flex
+       (el mismo error que encontramos en la app de Eurus) */
+    [hidden] {
+      display: none !important;
+    }
+
     /* ===== Toda la página ===== */
     body {
       font-family: "Segoe UI", Arial, sans-serif;
@@ -502,6 +508,51 @@
       background-color: var(--fondo);
     }
 
+    /* ===== Selector "Desglose por" ===== */
+    .fila-desglose {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .fila-desglose label {
+      margin-top: 0;
+      color: var(--texto-suave);
+    }
+
+    .fila-desglose select {
+      padding: 6px 8px;
+      font-size: 14px;
+    }
+
+    /* ===== Cada gasto en dos renglones ===== */
+    .info-gasto {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .detalle-gasto {
+      color: var(--texto-suave);
+      font-size: 13px;
+    }
+
+    /* ===== Lista de "🗂️ Mis categorías" ===== */
+    .lista-catalogo {
+      margin: 10px 0 0;
+    }
+
+    .lista-catalogo li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--borde);
+      font-size: 14px;
+    }
+
     /* ===== Pantallas chicas (celular) =====
        Va AL FINAL a propósito: si hay empate, en CSS gana la regla que está más abajo */
     @media (max-width: 480px) {
@@ -515,7 +566,8 @@
       }
 
       /* En iPhone, si un campo tiene letra menor a 16px, la pantalla hace zoom al tocarlo */
-      .selector-tema select {
+      .selector-tema select,
+      .fila-desglose select {
         font-size: 16px;
       }
     }
@@ -598,6 +650,15 @@
     </div>
     <p class="etiqueta" id="texto-presupuesto"></p>
 
+    <!-- Elegir cómo agrupar el desglose -->
+    <div class="fila-desglose">
+      <label for="agrupar">Desglose por</label>
+      <select id="agrupar">
+        <option value="categoria">Categoría</option>
+        <option value="metodo">Método de pago</option>
+      </select>
+    </div>
+
     <ul id="lista-categorias"></ul>
 
     <!-- <details> se abre y cierra solito al dar clic en <summary>, ¡sin JavaScript! -->
@@ -640,11 +701,14 @@
     <input type="number" id="monto" min="0" step="0.01" placeholder="Ej. 150" required>
 
     <label for="categoria">Categoría</label>
-    <!-- Las opciones ahora las crea JavaScript desde el arreglo "categorias" -->
+    <!-- Las opciones las crea JavaScript con TU lista de categorías (al final: "➕ Nueva categoría…") -->
     <select id="categoria" required></select>
 
     <label for="fecha">Fecha</label>
     <input type="date" id="fecha" required>
+
+    <label for="metodo">Método de pago</label>
+    <select id="metodo" required></select>
 
     <label for="nota">Nota (opcional)</label>
     <input type="text" id="nota" placeholder="Ej. Tacos con amigos">
@@ -658,6 +722,22 @@
   <!-- Aquí aparecerá la lista de gastos (la llenaremos con JavaScript en el Paso 3) -->
   <h2 id="titulo-lista">Mis gastos</h2>
   <ul id="lista-gastos"></ul>
+
+  <!-- Tus categorías: agregar y quitar desde la app -->
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">🗂️ Mis categorías</h2>
+    <p class="etiqueta">
+      Quitar una categoría no borra los gastos que ya la usan. Para ponerle emoji, escríbelo al inicio: "☕ Café".
+    </p>
+    <details>
+      <summary>Ver y editar (<span id="cuenta-categorias">0</span>)</summary>
+      <ul class="lista-catalogo" id="catalogo-categorias"></ul>
+      <form id="form-nueva-categoria" class="fila-presupuesto">
+        <input type="text" id="nueva-categoria" placeholder="Ej. ☕ Café" aria-label="Nueva categoría" required>
+        <button type="submit">Agregar</button>
+      </form>
+    </details>
+  </section>
 
   <!-- Respaldo: descargar tus datos a un archivo o cargarlos desde uno -->
   <section class="tarjeta">
@@ -673,8 +753,9 @@
 
   <script>
     // ===== 1. LOS DATOS =====
-    // Cada categoría es un "objeto" con dos datos: su nombre y su emoji
-    const categorias = [
+    // Las categorías con las que empieza la app. Cada una es un "objeto" con su nombre y su emoji.
+    // Ya NO son fijas: tú agregas y quitas desde "🗂️ Mis categorías", y se guardan en el navegador
+    const CATEGORIAS_INICIALES = [
       { nombre: "Comida", emoji: "🍔" },
       { nombre: "Uber", emoji: "🚗" },
       { nombre: "Escuela", emoji: "📚" },
@@ -682,6 +763,16 @@
       { nombre: "Gym", emoji: "💪" },
       { nombre: "Otros", emoji: "📦" },
     ];
+    const CLAVE_CATEGORIAS = "mis-categorias";
+    // Si algún día cambiamos las iniciales, subimos este número para que los dispositivos
+    // que ya tienen su lista guardada las reciban (una sola vez)
+    const CATEGORIAS_VERSION = 1;
+    const EMOJI_SIN_EMOJI = "🏷️";      // para las categorías que escribas sin emoji
+    const OPCION_NUEVA = "__nueva__";   // el "valor" de la opción "➕ Nueva categoría…"
+
+    // Formas de pagar. "Sin especificar" es para los gastos de antes, que no lo tenían
+    const METODOS_DE_PAGO = ["Efectivo", "Tarjeta de débito", "Tarjeta de crédito", "Transferencia", "Otro"];
+    const SIN_METODO = "Sin especificar";
 
     // El "nombre del cajón" donde guardamos los gastos en el navegador
     const CLAVE_GUARDADO = "mis-gastos";
@@ -691,6 +782,15 @@
 
     // Al abrir la página, sacamos los gastos guardados (o un arreglo vacío si no hay nada)
     const gastos = cargarGastos();
+
+    // Tu lista de categorías (va DESPUÉS de cargar los gastos, porque también revisa cuáles usaste)
+    let categorias = cargarCategorias();
+
+    // ¿Cómo agrupar el desglose del resumen? "categoria" o "metodo"
+    let agruparPor = "categoria";
+
+    // Cuántos meses hacia adelante te deja avanzar la flecha ›
+    const MESES_AL_FUTURO = 12;
 
     // ¿Qué gasto estamos editando? null = ninguno (estamos en modo "agregar")
     let idEditando = null;
@@ -708,6 +808,7 @@
     const campoCategoria = document.getElementById("categoria");
     const campoFecha = document.getElementById("fecha");
     const campoNota = document.getElementById("nota");
+    const campoMetodo = document.getElementById("metodo");
     const lista = document.getElementById("lista-gastos");
     const nombreMes = document.getElementById("nombre-mes");
     const totalMes = document.getElementById("total-mes");
@@ -778,8 +879,154 @@
         if (gasto.id === undefined) {
           gasto.id = crearId();
         }
+        completarMetodo(gasto);
       }
       return guardados;
+    }
+
+    // Los gastos de antes no tienen método de pago: se quedan como "Sin especificar"
+    function completarMetodo(gasto) {
+      if (!METODOS_DE_PAGO.includes(gasto.metodo) && gasto.metodo !== SIN_METODO) {
+        gasto.metodo = SIN_METODO;
+      }
+    }
+
+    // ----- Categorías -----
+
+    // Separa el emoji del nombre: "☕ Café" → { emoji: "☕", nombre: "Café" }
+    // \p{Extended_Pictographic} = "cualquier emoji" (la "u" del final activa ese modo)
+    function leerCategoria(texto) {
+      const limpio = String(texto).trim();
+      const partes = limpio.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*(.*)$/u);
+      if (partes !== null) {
+        return { emoji: partes[1], nombre: partes[2].trim() };
+      }
+      return { emoji: EMOJI_SIN_EMOJI, nombre: limpio };
+    }
+
+    // Quita categorías vacías y repetidas ("comida" y "Comida" cuentan como la misma)
+    function limpiarCategorias(lista) {
+      const unicas = new Map();
+      for (const c of lista) {
+        if (typeof c !== "object" || c === null || typeof c.nombre !== "string") {
+          continue; // algo raro: ignorarlo
+        }
+        const nombre = c.nombre.trim();
+        const emoji = typeof c.emoji === "string" && c.emoji !== "" ? c.emoji : EMOJI_SIN_EMOJI;
+        if (nombre !== "" && !unicas.has(nombre.toLowerCase())) {
+          unicas.set(nombre.toLowerCase(), { nombre: nombre, emoji: emoji });
+        }
+      }
+      return [...unicas.values()];
+    }
+
+    // Las categorías que ya usaste en algún gasto (con el emoji de las iniciales si coincide)
+    function categoriasUsadas() {
+      return gastos.map((g) => {
+        const inicial = CATEGORIAS_INICIALES.find((c) => c.nombre === g.categoria);
+        return { nombre: g.categoria, emoji: inicial ? inicial.emoji : EMOJI_SIN_EMOJI };
+      });
+    }
+
+    // Lee tu lista de categorías. La PRIMERA vez arma la inicial + las que ya usaste
+    function cargarCategorias() {
+      const texto = leerDelCajon(CLAVE_CATEGORIAS);
+      let guardado = null;
+      if (texto !== null) {
+        try {
+          guardado = JSON.parse(texto);
+        } catch (error) {
+          guardado = null;
+        }
+      }
+      const hayGuardado = guardado !== null && Array.isArray(guardado.lista);
+
+      if (hayGuardado && guardado.version === CATEGORIAS_VERSION) {
+        return limpiarCategorias(guardado.lista); // lo normal: tu lista tal como la dejaste
+      }
+
+      // Primera vez (o versión vieja): juntar lo que había + las iniciales + las que usaste
+      const resultado = limpiarCategorias([
+        ...(hayGuardado ? guardado.lista : []),
+        ...CATEGORIAS_INICIALES,
+        ...categoriasUsadas(),
+      ]);
+      guardarEnCajon(CLAVE_CATEGORIAS, JSON.stringify({ version: CATEGORIAS_VERSION, lista: resultado }));
+      return resultado;
+    }
+
+    function guardarCategorias() {
+      guardarEnCajon(CLAVE_CATEGORIAS, JSON.stringify({ version: CATEGORIAS_VERSION, lista: categorias }));
+    }
+
+    // Llena el selector de categoría del formulario
+    function llenarSelectCategorias(valorActual = campoCategoria.value) {
+      if (valorActual === OPCION_NUEVA) {
+        valorActual = "";
+      }
+      campoCategoria.replaceChildren();
+      for (const categoria of categorias) {
+        campoCategoria.add(new Option(categoria.emoji + " " + categoria.nombre, categoria.nombre));
+      }
+      // El gasto que editas usa una categoría que ya quitaste: mostrarla aparte para no perderla
+      if (valorActual !== "" && !categorias.some((c) => c.nombre === valorActual)) {
+        campoCategoria.add(new Option(buscarEmoji(valorActual) + " " + valorActual + " (ya no está en la lista)", valorActual));
+      }
+      campoCategoria.add(new Option("➕ Nueva categoría…", OPCION_NUEVA));
+      // Si el valor no existe (o está vacío), quedarse con la primera categoría
+      campoCategoria.value = valorActual !== "" ? valorActual : (categorias[0] ? categorias[0].nombre : "");
+      campoCategoria.dataset.anterior = campoCategoria.value;
+    }
+
+    // Agrega una categoría a tu lista. Regresa el nombre con el que quedó (o null si no se pudo)
+    function agregarCategoria(texto) {
+      const nueva = leerCategoria(texto);
+      if (nueva.nombre === "") {
+        return null;
+      }
+      const existente = categorias.find((c) => c.nombre.toLowerCase() === nueva.nombre.toLowerCase());
+      if (existente !== undefined) {
+        return existente.nombre; // ya estaba: usar esa, sin repetirla
+      }
+      categorias.push(nueva);
+      guardarCategorias();
+      mostrarCategorias();
+      return nueva.nombre;
+    }
+
+    // Dibuja la lista de la tarjeta "🗂️ Mis categorías" y actualiza el selector del formulario
+    function mostrarCategorias() {
+      const ul = document.getElementById("catalogo-categorias");
+      ul.replaceChildren();
+      document.getElementById("cuenta-categorias").textContent = categorias.length;
+
+      for (const categoria of categorias) {
+        const li = document.createElement("li");
+        const nombre = document.createElement("span");
+        nombre.textContent = categoria.emoji + " " + categoria.nombre;
+
+        const botonQuitar = document.createElement("button");
+        botonQuitar.type = "button";
+        botonQuitar.className = "boton-icono boton-borrar";
+        botonQuitar.textContent = "✕";
+        botonQuitar.setAttribute("aria-label", "Quitar " + categoria.nombre);
+        botonQuitar.addEventListener("click", function () {
+          if (categorias.length === 1) {
+            alert("Tiene que quedar al menos una categoría.");
+            return;
+          }
+          if (confirm("¿Quitar la categoría \"" + categoria.nombre + "\"?\nLos gastos que ya la usan no cambian.")) {
+            categorias = categorias.filter((c) => c.nombre !== categoria.nombre);
+            guardarCategorias();
+            mostrarCategorias();
+          }
+        });
+
+        li.appendChild(nombre);
+        li.appendChild(botonQuitar);
+        ul.appendChild(li);
+      }
+      llenarSelectCategorias();
     }
 
     // Lee el presupuesto guardado (localStorage lo guarda como texto: "3000")
@@ -833,9 +1080,10 @@
     function crearRespaldo() {
       return {
         app: "mis-gastos",      // para reconocer que el archivo es de esta app
-        version: 1,             // por si algún día cambia el formato
+        version: 2,             // v2: incluye tu lista de categorías y el método de pago
         creado: fechaDeHoy(),
         presupuesto: presupuesto,
+        categorias: categorias,
         gastos: gastos,
       };
     }
@@ -847,8 +1095,12 @@
         return "No encontré gastos en ese archivo.";
       }
 
-      const nombresValidos = categorias.map((c) => c.nombre); // ["Comida", "Uber", ...]
+      // ¿Es de OTRA app? (por ejemplo, de la de Eurus)
+      if (respaldo.app !== "mis-gastos") {
+        return "Este respaldo no es de Mis Gastos (¿es de la app de Eurus?).";
+      }
 
+      // Las categorías ahora son tuyas y pueden cambiar: solo pedimos que tengan nombre
       for (const gasto of respaldo.gastos) {
         if (typeof gasto !== "object" || gasto === null) {
           return "El archivo tiene un gasto dañado.";
@@ -856,8 +1108,8 @@
         if (typeof gasto.monto !== "number" || gasto.monto < 0) {
           return "Hay un gasto con un monto inválido.";
         }
-        if (!nombresValidos.includes(gasto.categoria)) {
-          return "Hay un gasto con una categoría que no existe: " + gasto.categoria;
+        if (typeof gasto.categoria !== "string" || gasto.categoria.trim() === "") {
+          return "Hay un gasto sin categoría.";
         }
         if (typeof gasto.fecha !== "string") {
           return "Hay un gasto sin fecha.";
@@ -867,6 +1119,11 @@
       const p = respaldo.presupuesto;
       if (p !== null && p !== undefined && (typeof p !== "number" || p <= 0)) {
         return "El presupuesto del archivo no es válido.";
+      }
+
+      // La lista de categorías es opcional (los respaldos v1 no la traen)
+      if (respaldo.categorias !== undefined && !Array.isArray(respaldo.categorias)) {
+        return "La lista de categorías del archivo no es válida.";
       }
 
       return null; // ¡todo bien!
@@ -881,14 +1138,26 @@
       // Vaciar el arreglo y llenarlo con los gastos del archivo
       gastos.length = 0;
       for (const gasto of respaldo.gastos) {
-        gastos.push({
+        const nuevo = {
           id: crearId(), // ids nuevos, para que nunca choquen
           monto: gasto.monto,
-          categoria: gasto.categoria,
+          categoria: gasto.categoria.trim(),
           fecha: gasto.fecha,
           nota: typeof gasto.nota === "string" ? gasto.nota : "",
-        });
+          metodo: gasto.metodo,
+        };
+        completarMetodo(nuevo); // si no traía método (respaldo viejo): "Sin especificar"
+        gastos.push(nuevo);
       }
+
+      // Categorías: las del archivo (si trae) + las que usan sus gastos, para que ninguna se "pierda".
+      // Un respaldo viejo (sin lista) conserva tu lista actual y solo le agrega las que falten
+      categorias = limpiarCategorias([
+        ...(Array.isArray(respaldo.categorias) ? respaldo.categorias : categorias),
+        ...categoriasUsadas(),
+      ]);
+      guardarCategorias();
+      mostrarCategorias();
 
       // Presupuesto: usar el del archivo, o quitarlo si el archivo no traía
       if (typeof respaldo.presupuesto === "number") {
@@ -936,9 +1205,11 @@
       idEditando = gasto.id;
 
       campoMonto.value = gasto.monto;
-      campoCategoria.value = gasto.categoria;
+      llenarSelectCategorias(gasto.categoria); // con SU categoría, aunque ya no esté en la lista
       campoFecha.value = gasto.fecha;
       campoNota.value = gasto.nota;
+      // Los gastos de antes no tienen método: se queda en el primero para que elijas uno
+      campoMetodo.value = METODOS_DE_PAGO.includes(gasto.metodo) ? gasto.metodo : METODOS_DE_PAGO[0];
 
       botonGuardar.textContent = "Guardar cambios";
       botonCancelar.hidden = false;
@@ -955,6 +1226,7 @@
 
       formulario.reset();
       campoFecha.value = fechaDeHoy();
+      llenarSelectCategorias(""); // quitar la opción "(ya no está en la lista)" si había
 
       botonGuardar.textContent = "Agregar gasto";
       botonCancelar.hidden = true;
@@ -983,10 +1255,12 @@
       return cantidad.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
     }
 
-    // Busca el emoji de una categoría por su nombre
+    // Busca el emoji de una categoría por su nombre.
+    // Si ya la quitaste de tu lista, usa el de las iniciales o 🏷️ (antes aquí "tronaba")
     function buscarEmoji(nombreCategoria) {
-      const categoria = categorias.find((c) => c.nombre === nombreCategoria);
-      return categoria.emoji;
+      const categoria = categorias.find((c) => c.nombre === nombreCategoria) ||
+        CATEGORIAS_INICIALES.find((c) => c.nombre === nombreCategoria);
+      return categoria ? categoria.emoji : EMOJI_SIN_EMOJI;
     }
 
     // ----- Meses -----
@@ -1301,9 +1575,9 @@
       // Quedarnos solo con los gastos del mes que estamos viendo
       const gastosDelMes = gastosDelMesViendo();
 
-      // No dejar avanzar más allá del mes de hoy... a menos que hayas anotado
-      // algún gasto con fecha futura (por ejemplo, la inscripción del gym de enero)
-      let ultimoMes = mesDe(fechaDeHoy());
+      // Puedes avanzar hasta 12 meses después de hoy (para planear gastos que ya sabes que vienen)...
+      // ...o más, si anotaste algún gasto todavía más adelante
+      let ultimoMes = moverMes(mesDe(fechaDeHoy()), MESES_AL_FUTURO);
       for (const gasto of gastos) {
         if (mesDe(gasto.fecha) > ultimoMes) {
           ultimoMes = mesDe(gasto.fecha);
@@ -1311,17 +1585,17 @@
       }
       botonMesSiguiente.disabled = mesViendo >= ultimoMes;
 
-      // Una "alcancía" por categoría, todas empezando en 0
-      const porCategoria = {};
-      for (const categoria of categorias) {
-        porCategoria[categoria.nombre] = 0;
-      }
-
-      // Recorrer los gastos del mes y sumar
+      // Una "alcancía" por grupo (categoría o método de pago, según el selector).
+      // Usamos un Map porque las alcancías se van creando conforme aparecen los gastos:
+      // así también salen las categorías que ya quitaste de tu lista
+      const porGrupo = new Map();
       let total = 0;
       for (const gasto of gastosDelMes) {
         total += gasto.monto;
-        porCategoria[gasto.categoria] += gasto.monto;
+        const grupo = agruparPor === "metodo"
+          ? "💳 " + gasto.metodo
+          : buscarEmoji(gasto.categoria) + " " + gasto.categoria;
+        porGrupo.set(grupo, (porGrupo.get(grupo) || 0) + gasto.monto);
       }
 
       // Mostrar el nombre del mes y el total
@@ -1343,12 +1617,11 @@
         return; // no hay nada más que dibujar
       }
 
-      for (const categoria of categorias) {
-        const cantidad = porCategoria[categoria.nombre];
-        if (cantidad === 0) {
-          continue; // saltar categorías sin gastos
-        }
+      // Ordenar de mayor a menor (¡el reto del .sort() del Paso 5!):
+      // .sort recibe una función que compara dos elementos; si b - a es positivo, b va primero
+      const ordenados = [...porGrupo.entries()].sort((a, b) => b[1] - a[1]);
 
+      for (const [grupo, cantidad] of ordenados) {
         const porcentaje = Math.round((cantidad / total) * 100);
 
         const elemento = document.createElement("li");
@@ -1356,7 +1629,7 @@
         const fila = document.createElement("div");
         fila.className = "fila";
         const nombre = document.createElement("span");
-        nombre.textContent = categoria.emoji + " " + categoria.nombre;
+        nombre.textContent = grupo;
         const monto = document.createElement("span");
         monto.textContent = formatearDinero(cantidad) + " · " + porcentaje + "%";
         fila.appendChild(nombre);
@@ -1396,11 +1669,22 @@
           elemento.classList.add("editando"); // resaltar el que estás editando
         }
 
+        // Dos renglones: arriba categoría y fecha; abajo método de pago y nota
         const info = document.createElement("span");
-        info.textContent = buscarEmoji(gasto.categoria) + " " + gasto.categoria + " · " + gasto.fecha;
+        info.className = "info-gasto";
+
+        const principal = document.createElement("span");
+        principal.textContent = buscarEmoji(gasto.categoria) + " " + gasto.categoria + " · " + gasto.fecha;
+
+        const detalle = document.createElement("small");
+        detalle.className = "detalle-gasto";
+        detalle.textContent = "💳 " + gasto.metodo;
         if (gasto.nota !== "") {
-          info.textContent += " · " + gasto.nota;
+          detalle.textContent += " · " + gasto.nota;
         }
+
+        info.appendChild(principal);
+        info.appendChild(detalle);
 
         const monto = document.createElement("strong");
         monto.textContent = formatearDinero(gasto.monto);
@@ -1441,13 +1725,47 @@
 
     // ===== 4. PREPARAR LA PÁGINA AL ABRIRLA =====
 
-    // Crear una <option> por cada categoría
-    for (const categoria of categorias) {
-      const opcion = document.createElement("option");
-      opcion.value = categoria.nombre;
-      opcion.textContent = categoria.emoji + " " + categoria.nombre;
-      campoCategoria.appendChild(opcion);
+    // Dibujar tu lista de categorías (la tarjeta 🗂️ y el selector del formulario)
+    mostrarCategorias();
+
+    // Crear una <option> por cada método de pago (el primero, Efectivo, queda por defecto)
+    for (const metodo of METODOS_DE_PAGO) {
+      campoMetodo.add(new Option(metodo, metodo));
     }
+
+    // "➕ Nueva categoría…" en el selector: preguntar el nombre, agregarla y dejarla elegida
+    campoCategoria.addEventListener("change", function () {
+      if (campoCategoria.value !== OPCION_NUEVA) {
+        campoCategoria.dataset.anterior = campoCategoria.value; // recordar lo que eligió
+        return;
+      }
+      const texto = prompt("Nueva categoría (puedes empezar con un emoji, ej. ☕ Café):");
+      const nombre = agregarCategoria(texto || ""); // prompt() da null si cancelas
+      if (nombre === null) {
+        campoCategoria.value = campoCategoria.dataset.anterior; // canceló: regresar
+        return;
+      }
+      llenarSelectCategorias(nombre); // dejar elegida la nueva
+    });
+
+    // Agregar una categoría desde la tarjeta 🗂️
+    document.getElementById("form-nueva-categoria").addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      const campo = document.getElementById("nueva-categoria");
+      const antes = categorias.length;
+      const nombre = agregarCategoria(campo.value);
+      if (nombre !== null && categorias.length === antes) {
+        alert("\"" + nombre + "\" ya está en tu lista.");
+      }
+      campo.value = "";
+    });
+
+    // Cambiar cómo se agrupa el desglose
+    const selectorAgrupar = document.getElementById("agrupar");
+    selectorAgrupar.addEventListener("change", function () {
+      agruparPor = selectorAgrupar.value;
+      mostrarResumen();
+    });
 
     // Poner la fecha de hoy por defecto
     campoFecha.value = fechaDeHoy();
@@ -1475,6 +1793,7 @@
           categoria: campoCategoria.value,
           fecha: campoFecha.value,
           nota: campoNota.value.trim(),
+          metodo: campoMetodo.value,
         };
         gastos.push(gasto); // agregarlo al final del arreglo
       } else {
@@ -1484,6 +1803,7 @@
         gasto.categoria = campoCategoria.value;
         gasto.fecha = campoFecha.value;
         gasto.nota = campoNota.value.trim();
+        gasto.metodo = campoMetodo.value;
         // (el id NO cambia: sigue siendo el mismo gasto)
       }
 
