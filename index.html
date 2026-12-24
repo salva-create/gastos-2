@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis Gastos</title>
+
+  <!-- ===== Para que se pueda instalar como app ===== -->
+  <link rel="manifest" href="manifest.json">               <!-- la "credencial" de la app -->
+  <link rel="icon" href="icono-192.png">                    <!-- ícono de la pestaña -->
+  <link rel="apple-touch-icon" href="icono-192.png">        <!-- ícono en iPhone -->
+  <meta name="theme-color" content="#4f46e5" id="color-barra"> <!-- color de la barra de arriba del celular -->
+
+  <style>
+    /* ===== Colores de DÍA ☀️ (los normales) ===== */
+    :root {
+      color-scheme: light;     /* le dice al navegador que use controles claros */
+      --fondo: #f4f6fb;
+      --tarjeta: #ffffff;
+      --campo: #ffffff;        /* fondo de las cajas de texto */
+      --texto: #1f2937;
+      --texto-suave: #6b7280;
+      --principal: #4f46e5;    /* fondo de los botones morados */
+      --principal-oscuro: #4338ca;
+      --acento: #4f46e5;       /* textos, barras y bordes morados */
+      --borde: #e5e7eb;
+      --sombra: rgba(0, 0, 0, 0.08);
+
+      --columna-suave: #7c86f0;
+      --columna-elegida: #4f46e5;
+
+      --verde: #16a34a;
+      --amarillo: #eab308;
+      --rojo: #dc2626;
+      --rojo-fondo: #fee2e2;
+      --acento-fondo: #e0e7ff;
+      --resaltado: #eef2ff;
+
+      --aviso-fondo: #fef3c7;
+      --aviso-texto: #92400e;
+      --tooltip-fondo: #1f2937;
+      --tooltip-texto: #ffffff;
+    }
+
+    /* ===== Colores de NOCHE 🌙 (solo cambian las variables) ===== */
+    [data-tema="noche"] {
+      color-scheme: dark;      /* calendario, flechitas y barras de scroll en oscuro */
+      --fondo: #0f172a;
+      --tarjeta: #1e293b;
+      --campo: #0f172a;
+      --texto: #e5e7eb;
+      --texto-suave: #94a3b8;
+      --principal: #4f46e5;
+      --principal-oscuro: #6366f1;   /* de noche el hover se ACLARA en vez de oscurecerse */
+      --acento: #a5b4fc;             /* morado más claro: el oscuro no se ve sobre fondo oscuro */
+      --borde: #334155;
+      --sombra: rgba(0, 0, 0, 0.4);
+
+      --columna-suave: #6370d0;
+      --columna-elegida: #c7d2fe;
+
+      --verde: #22c55e;
+      --amarillo: #facc15;
+      --rojo: #f87171;
+      --rojo-fondo: rgba(248, 113, 113, 0.15);
+      --acento-fondo: rgba(165, 180, 252, 0.15);
+      --resaltado: rgba(165, 180, 252, 0.12);
+
+      --aviso-fondo: #422006;
+      --aviso-texto: #fde68a;
+      --tooltip-fondo: #e5e7eb;
+      --tooltip-texto: #0f172a;
+    }
+
+    /* ===== Toda la página ===== */
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background-color: var(--fondo);
+      color: var(--texto);
+      max-width: 480px;
+      margin: 40px auto;
+      padding: 0 16px;
+      transition: background-color 0.4s, color 0.4s; /* cambio suave entre día y noche */
+    }
+
+    /* ===== Selector de tema ===== */
+    .selector-tema {
+      display: flex;
+      justify-content: flex-end;
+      margin: -12px 0 12px;
+    }
+
+    .selector-tema select {
+      padding: 6px 8px;
+      font-size: 14px;
+    }
+
+    /* Texto invisible en pantalla, pero que sí leen los lectores de pantalla */
+    .solo-lectores {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    /* ===== Estilo de "tarjeta" reutilizable (resumen y formulario) ===== */
+    .tarjeta {
+      background-color: var(--tarjeta);
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px var(--sombra);
+      margin-bottom: 16px;
+      transition: background-color 0.4s;
+    }
+
+    /* ===== El resumen del mes ===== */
+    .etiqueta {
+      margin: 0;
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    /* ===== Flechas de mes ===== */
+    .navegacion-mes {
+      display: flex;
+      justify-content: space-between; /* ‹ a la izquierda, › a la derecha */
+      align-items: center;
+    }
+
+    .boton-mes {
+      margin-top: 0;
+      padding: 2px 12px;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--acento);
+      background-color: transparent;
+      border-radius: 6px;
+    }
+
+    .boton-mes:hover {
+      background-color: var(--fondo);
+    }
+
+    /* Cuando el botón está desactivado (no puedes ir al futuro) */
+    .boton-mes:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+      background-color: transparent;
+    }
+
+    .total {
+      text-align: center;
+      margin: 4px 0 16px;
+      font-size: 32px;
+      font-weight: 700;
+    }
+
+    #lista-categorias li {
+      margin-bottom: 12px;
+    }
+
+    .fila {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    /* La barra gris de fondo... */
+    .barra-fondo {
+      background-color: var(--borde);
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    /* ...y la barra de color, cuyo ancho pone JavaScript */
+    .barra {
+      background-color: var(--acento);
+      height: 100%;
+    }
+
+    /* ===== Respaldo ===== */
+    .titulo-tarjeta {
+      margin-top: 0;
+    }
+
+    .botones-respaldo {
+      display: flex;
+      gap: 8px;
+    }
+
+    .botones-respaldo button {
+      flex: 1;          /* los dos botones del mismo ancho */
+      margin-top: 12px;
+    }
+
+    /* ===== Gráfica por mes ===== */
+    .grafica-contenedor {
+      position: relative; /* para poder colocar el tooltip encima de la gráfica */
+      margin-top: 12px;
+    }
+
+    #grafica {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* Líneas guía horizontales: finitas y grises para no robar atención */
+    .linea-guia {
+      stroke: var(--borde);
+      stroke-width: 1;
+    }
+
+    .texto-eje {
+      fill: var(--texto-suave);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums; /* números del mismo ancho, para que se alineen */
+    }
+
+    .texto-elegido {
+      fill: var(--texto);
+      font-weight: 700;
+    }
+
+    .texto-valor {
+      fill: var(--texto);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Columnas: clarito para los demás meses, fuerte para el que estás viendo */
+    .columna {
+      fill: var(--columna-suave);
+    }
+
+    .columna.elegida {
+      fill: var(--columna-elegida);
+    }
+
+    .columna-grupo {
+      cursor: pointer;
+      outline: none;
+    }
+
+    .columna-grupo:hover .columna {
+      opacity: 0.8;
+    }
+
+    /* Zona invisible (más grande que la columna) para que sea fácil atinarle */
+    .zona {
+      fill: transparent;
+    }
+
+    /* Al llegar con el teclado (Tab) se marca la zona */
+    .columna-grupo:focus-visible .zona {
+      stroke: var(--acento);
+      stroke-width: 1.5;
+    }
+
+    /* Línea del presupuesto: punteada y gris (es una referencia, no un dato) */
+    .linea-presupuesto {
+      stroke: var(--texto-suave);
+      stroke-width: 1.5;
+      stroke-dasharray: 6 4;
+      pointer-events: none; /* que no estorbe al pasar el mouse por las columnas */
+    }
+
+    /* Halo blanco alrededor de las letras, para leerlas aunque pasen encima de una columna */
+    .texto-presupuesto,
+    .texto-valor {
+      pointer-events: none;
+      stroke: var(--tarjeta);
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      paint-order: stroke; /* primero el borde blanco, luego el relleno: el borde queda DETRÁS */
+    }
+
+    /* Cuadrito que aparece al pasar el mouse */
+    .tooltip {
+      position: absolute;
+      transform: translate(-50%, calc(-100% - 10px)); /* centrado y arriba de la columna */
+      background-color: var(--tooltip-fondo);
+      color: var(--tooltip-texto);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 12px var(--sombra);
+    }
+
+    .tooltip strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    .tabla-detalle {
+      margin-top: 8px;
+    }
+
+    .tabla-meses {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    .tabla-meses th,
+    .tabla-meses td {
+      text-align: left;
+      padding: 6px 4px;
+      border-bottom: 1px solid var(--borde);
+    }
+
+    .tabla-meses th:last-child,
+    .tabla-meses td:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===== Aviso de "no se puede guardar" ===== */
+    .aviso {
+      background-color: var(--aviso-fondo);
+      color: var(--aviso-texto);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    /* ===== Presupuesto ===== */
+    .barra-grande {
+      height: 12px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    /* Colores del semáforo (le ganan al color normal de .barra) */
+    .barra.verde    { background-color: var(--verde); }
+    .barra.amarillo { background-color: var(--amarillo); }
+    .barra.rojo     { background-color: var(--rojo); }
+
+    #texto-presupuesto {
+      margin-bottom: 16px;
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--acento);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Este formulario va en fila (el general va en columna) */
+    .fila-presupuesto {
+      flex-direction: row;
+      margin-top: 10px;
+    }
+
+    .fila-presupuesto input {
+      flex: 1; /* que el campo ocupe todo el espacio que sobre */
+    }
+
+    .fila-presupuesto button {
+      margin-top: 0;
+      padding: 10px 16px;
+    }
+
+    .vacio {
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    /* ===== El formulario ===== */
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    input,
+    select {
+      padding: 10px;
+      font-size: 16px;
+      color: var(--texto);
+      background-color: var(--campo);
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+    }
+
+    /* Cuando das clic en un campo, se marca con el color principal */
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--acento);
+    }
+
+    /* ===== El botón ===== */
+    button {
+      margin-top: 18px;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      color: white;
+      background-color: var(--principal);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: var(--principal-oscuro);
+    }
+
+    h2 {
+      margin-top: 32px;
+      color: var(--texto-suave);
+      font-size: 18px;
+    }
+
+    /* ===== La lista de gastos ===== */
+    ul {
+      list-style: none; /* quita las viñetas (•) */
+      padding: 0;
+    }
+
+    #lista-gastos li {
+      background-color: var(--tarjeta);
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px var(--sombra);
+      display: flex;
+      justify-content: space-between; /* info a la izquierda, monto a la derecha */
+      align-items: center;
+      gap: 12px;
+    }
+
+    .derecha {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .derecha strong {
+      margin-right: 6px;
+    }
+
+    /* Botones chiquitos de ✏️ y ✕ (le ganan al estilo general de "button") */
+    .boton-icono {
+      margin-top: 0;
+      padding: 4px 8px;
+      font-size: 14px;
+      color: var(--texto-suave);
+      background-color: transparent;
+      border-radius: 6px;
+    }
+
+    .boton-borrar:hover {
+      color: var(--rojo);
+      background-color: var(--rojo-fondo);
+    }
+
+    .boton-editar:hover {
+      background-color: var(--acento-fondo);
+    }
+
+    /* ===== Modo edición ===== */
+    /* El formulario se marca con un borde de color para que sepas que estás editando */
+    form.editando {
+      outline: 2px solid var(--acento);
+    }
+
+    /* El gasto que estás editando se resalta en la lista */
+    #lista-gastos li.editando {
+      background-color: var(--resaltado);
+    }
+
+    /* Botón "Cancelar": blanco con borde, menos llamativo que el principal */
+    .boton-secundario {
+      margin-top: 8px;
+      color: var(--texto-suave);
+      background-color: transparent;
+      border: 1px solid var(--borde);
+    }
+
+    .boton-secundario:hover {
+      background-color: var(--fondo);
+    }
+
+    /* ===== Pantallas chicas (celular) =====
+       Va AL FINAL a propósito: si hay empate, en CSS gana la regla que está más abajo */
+    @media (max-width: 480px) {
+      body {
+        margin: 16px auto;      /* menos espacio arriba */
+        padding: 0 12px;
+      }
+
+      .tarjeta {
+        padding: 18px;          /* tarjetas un poco menos "acolchonadas" */
+      }
+
+      /* En iPhone, si un campo tiene letra menor a 16px, la pantalla hace zoom al tocarlo */
+      .selector-tema select {
+        font-size: 16px;
+      }
+    }
+  </style>
+
+  <!-- El tema se decide AQUÍ ARRIBA, antes de que se dibuje la página,
+       para que de noche no haya un "flashazo" blanco al abrirla -->
+  <script>
+    const CLAVE_TEMA = "mi-tema";
+    const HORA_NOCHE = 19; // a partir de las 7:00 pm...
+    const HORA_DIA = 7;    // ...y hasta las 7:00 am, modo noche
+
+    // "auto", "dia" o "noche" (lo que elegiste en el selector)
+    function leerPreferenciaTema() {
+      try {
+        const guardado = localStorage.getItem(CLAVE_TEMA);
+        return guardado === null ? "auto" : guardado;
+      } catch (error) {
+        return "auto"; // si no se puede leer, automático
+      }
+    }
+
+    // Lo que elegiste, guardado EN MEMORIA (localStorage solo sirve para recordarlo la próxima vez)
+    let preferenciaTema = leerPreferenciaTema();
+
+    function esDeNoche() {
+      const hora = new Date().getHours(); // 0 a 23
+      return hora >= HORA_NOCHE || hora < HORA_DIA;
+    }
+
+    // Pone data-tema="dia" o data-tema="noche" en <html>; el CSS hace el resto
+    function aplicarTema() {
+      let tema = preferenciaTema;
+      if (tema === "auto") {
+        tema = esDeNoche() ? "noche" : "dia";
+      }
+      document.documentElement.dataset.tema = tema;
+
+      // En el celular, pintar la barra de arriba (la de la hora y la batería) del color del tema
+      document.getElementById("color-barra").content = tema === "noche" ? "#0f172a" : "#4f46e5";
+    }
+
+    aplicarTema();                    // ahora mismo, antes de dibujar
+    setInterval(aplicarTema, 60000);  // y revisar cada minuto (60,000 milisegundos)
+  </script>
+</head>
+<body>
+
+  <h1>💸 Mis Gastos</h1>
+
+  <!-- Elegir día, noche o automático -->
+  <div class="selector-tema">
+    <label for="selector-tema" class="solo-lectores">Tema</label>
+    <select id="selector-tema">
+      <option value="auto">🕐 Automático</option>
+      <option value="dia">☀️ Día</option>
+      <option value="noche">🌙 Noche</option>
+    </select>
+  </div>
+
+  <!-- Solo aparece si el navegador no deja guardar datos -->
+  <p class="aviso" id="aviso-guardado" hidden>
+    ⚠️ Aquí no se pueden guardar tus gastos: se borrarán al cerrar.
+    Abre la app desde su dirección web o en otro navegador.
+  </p>
+
+  <!-- Resumen: total del mes y cuánto va en cada categoría -->
+  <section class="tarjeta">
+    <!-- Flechas para cambiar de mes -->
+    <div class="navegacion-mes">
+      <button type="button" class="boton-mes" id="mes-anterior" title="Mes anterior">‹</button>
+      <p class="etiqueta">Gastado en <span id="nombre-mes"></span></p>
+      <button type="button" class="boton-mes" id="mes-siguiente" title="Mes siguiente">›</button>
+    </div>
+    <p class="total" id="total-mes">$0.00</p>
+
+    <!-- Barra del presupuesto: cuánto llevas de tu límite del mes -->
+    <div class="barra-fondo barra-grande" id="fondo-presupuesto">
+      <div class="barra" id="barra-presupuesto"></div>
+    </div>
+    <p class="etiqueta" id="texto-presupuesto"></p>
+
+    <ul id="lista-categorias"></ul>
+
+    <!-- <details> se abre y cierra solito al dar clic en <summary>, ¡sin JavaScript! -->
+    <details id="ajuste-presupuesto">
+      <summary>🎯 Cambiar presupuesto</summary>
+      <form id="form-presupuesto" class="fila-presupuesto">
+        <input type="number" id="campo-presupuesto" min="1" step="1" placeholder="Ej. 3000" required>
+        <button type="submit">Guardar</button>
+      </form>
+    </details>
+  </section>
+
+  <!-- Gráfica: cuánto gastaste en cada uno de los últimos 6 meses -->
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">📊 Gastos por mes</h2>
+    <p class="etiqueta">Toca una columna para ver ese mes.</p>
+
+    <div class="grafica-contenedor">
+      <!-- SVG = dibujo hecho con figuras (líneas, rectángulos, texto). JavaScript lo llena -->
+      <svg id="grafica" viewBox="0 0 400 200" role="group" aria-label="Gráfica de gastos por mes"></svg>
+      <div class="tooltip" id="tooltip" hidden></div>
+    </div>
+
+    <!-- Los mismos datos en tabla, para leerlos sin pasar el mouse -->
+    <details class="tabla-detalle">
+      <summary>Ver como tabla</summary>
+      <table class="tabla-meses">
+        <thead>
+          <tr><th>Mes</th><th>Total</th></tr>
+        </thead>
+        <tbody id="tabla-meses"></tbody>
+      </table>
+    </details>
+  </section>
+
+  <!-- Formulario para registrar un gasto nuevo -->
+  <form id="form-gasto" class="tarjeta">
+
+    <label for="monto">Monto (MXN)</label>
+    <input type="number" id="monto" min="0" step="0.01" placeholder="Ej. 150" required>
+
+    <label for="categoria">Categoría</label>
+    <!-- Las opciones ahora las crea JavaScript desde el arreglo "categorias" -->
+    <select id="categoria" required></select>
+
+    <label for="fecha">Fecha</label>
+    <input type="date" id="fecha" required>
+
+    <label for="nota">Nota (opcional)</label>
+    <input type="text" id="nota" placeholder="Ej. Tacos con amigos">
+
+    <button type="submit" id="boton-guardar">Agregar gasto</button>
+    <!-- type="button" para que NO envíe el formulario; "hidden" lo esconde hasta que editemos -->
+    <button type="button" id="boton-cancelar" class="boton-secundario" hidden>Cancelar edición</button>
+
+  </form>
+
+  <!-- Aquí aparecerá la lista de gastos (la llenaremos con JavaScript en el Paso 3) -->
+  <h2 id="titulo-lista">Mis gastos</h2>
+  <ul id="lista-gastos"></ul>
+
+  <!-- Respaldo: descargar tus datos a un archivo o cargarlos desde uno -->
+  <section class="tarjeta">
+    <h2 class="titulo-tarjeta">💾 Respaldo</h2>
+    <p class="etiqueta">Descarga tus gastos a un archivo para no perderlos, o para pasarlos a otro navegador.</p>
+    <div class="botones-respaldo">
+      <button type="button" id="boton-exportar">⬇️ Descargar respaldo</button>
+      <button type="button" id="boton-importar" class="boton-secundario">⬆️ Importar respaldo</button>
+    </div>
+    <!-- El selector de archivos real va escondido; el botón de arriba lo "presiona" -->
+    <input type="file" id="campo-importar" accept=".json,application/json" hidden>
+  </section>
+
+  <script>
+    // ===== 1. LOS DATOS =====
+    // Cada categoría es un "objeto" con dos datos: su nombre y su emoji
+    const categorias = [
+      { nombre: "Comida", emoji: "🍔" },
+      { nombre: "Uber", emoji: "🚗" },
+      { nombre: "Escuela", emoji: "📚" },
+      { nombre: "Suscripciones", emoji: "📺" },
+      { nombre: "Gym", emoji: "💪" },
+      { nombre: "Otros", emoji: "📦" },
+    ];
+
+    // El "nombre del cajón" donde guardamos los gastos en el navegador
+    const CLAVE_GUARDADO = "mis-gastos";
+
+    // Contador para crear ids únicos (tiene que estar ANTES de cargarGastos)
+    let contadorIds = 0;
+
+    // Al abrir la página, sacamos los gastos guardados (o un arreglo vacío si no hay nada)
+    const gastos = cargarGastos();
+
+    // ¿Qué gasto estamos editando? null = ninguno (estamos en modo "agregar")
+    let idEditando = null;
+
+    // ¿Qué mes estamos viendo? Empieza en el mes de hoy, por ejemplo "2026-12"
+    let mesViendo = mesDe(fechaDeHoy());
+
+    // El presupuesto se guarda en OTRO cajón, aparte de los gastos
+    const CLAVE_PRESUPUESTO = "mi-presupuesto";
+    let presupuesto = cargarPresupuesto(); // un número, o null si nunca lo has puesto
+
+    // ===== 2. ENCONTRAR LAS PIEZAS DEL HTML =====
+    const formulario = document.getElementById("form-gasto");
+    const campoMonto = document.getElementById("monto");
+    const campoCategoria = document.getElementById("categoria");
+    const campoFecha = document.getElementById("fecha");
+    const campoNota = document.getElementById("nota");
+    const lista = document.getElementById("lista-gastos");
+    const nombreMes = document.getElementById("nombre-mes");
+    const totalMes = document.getElementById("total-mes");
+    const listaCategorias = document.getElementById("lista-categorias");
+    const botonMesAnterior = document.getElementById("mes-anterior");
+    const botonMesSiguiente = document.getElementById("mes-siguiente");
+    const tituloLista = document.getElementById("titulo-lista");
+    const grafica = document.getElementById("grafica");
+    const tooltip = document.getElementById("tooltip");
+    const tablaMeses = document.getElementById("tabla-meses");
+    const botonGuardar = document.getElementById("boton-guardar");
+    const botonCancelar = document.getElementById("boton-cancelar");
+    const fondoPresupuesto = document.getElementById("fondo-presupuesto");
+    const barraPresupuesto = document.getElementById("barra-presupuesto");
+    const textoPresupuesto = document.getElementById("texto-presupuesto");
+    const ajustePresupuesto = document.getElementById("ajuste-presupuesto");
+    const formPresupuesto = document.getElementById("form-presupuesto");
+    const campoPresupuesto = document.getElementById("campo-presupuesto");
+    const botonExportar = document.getElementById("boton-exportar");
+    const botonImportar = document.getElementById("boton-importar");
+    const campoImportar = document.getElementById("campo-importar");
+
+    // ===== 3. FUNCIONES DE AYUDA =====
+
+    // Lee de localStorage SIN tronar la app si el navegador no lo permite
+    function leerDelCajon(clave) {
+      try {
+        return localStorage.getItem(clave);
+      } catch (error) {
+        avisarQueNoSeGuarda();
+        return null; // actuar como si el cajón estuviera vacío
+      }
+    }
+
+    // Guarda en localStorage SIN tronar la app si el navegador no lo permite
+    function guardarEnCajon(clave, valor) {
+      try {
+        localStorage.setItem(clave, valor);
+      } catch (error) {
+        avisarQueNoSeGuarda();
+      }
+    }
+
+    // Borra una llave de localStorage SIN tronar la app
+    function borrarDelCajon(clave) {
+      try {
+        localStorage.removeItem(clave);
+      } catch (error) {
+        avisarQueNoSeGuarda();
+      }
+    }
+
+    // Muestra el aviso amarillo de arriba
+    function avisarQueNoSeGuarda() {
+      document.getElementById("aviso-guardado").hidden = false;
+    }
+
+    // Lee los gastos guardados en localStorage
+    function cargarGastos() {
+      const texto = leerDelCajon(CLAVE_GUARDADO); // si no hay nada, da null
+      if (texto === null) {
+        return [];
+      }
+      const guardados = JSON.parse(texto); // convierte el texto de vuelta en un arreglo
+
+      // Los gastos que guardaste antes del Paso 6 no tienen id: se lo ponemos aquí
+      for (const gasto of guardados) {
+        if (gasto.id === undefined) {
+          gasto.id = crearId();
+        }
+      }
+      return guardados;
+    }
+
+    // Lee el presupuesto guardado (localStorage lo guarda como texto: "3000")
+    function cargarPresupuesto() {
+      const texto = leerDelCajon(CLAVE_PRESUPUESTO);
+      if (texto === null) {
+        return null;
+      }
+      return Number(texto); // "3000" → 3000
+    }
+
+    // Dibuja la barra del presupuesto y el mensaje de cuánto te queda
+    function mostrarPresupuesto(total) {
+      if (presupuesto === null) {
+        fondoPresupuesto.hidden = true;
+        textoPresupuesto.textContent = "Aún no tienes presupuesto. Ponle uno abajo 👇";
+        return;
+      }
+
+      fondoPresupuesto.hidden = false;
+      const porcentaje = Math.round((total / presupuesto) * 100);
+
+      // La barra nunca pasa del 100% (si no, se saldría de la tarjeta)
+      barraPresupuesto.style.width = Math.min(porcentaje, 100) + "%";
+
+      // Semáforo: elegir el color según qué tanto llevas
+      barraPresupuesto.classList.remove("verde", "amarillo", "rojo");
+      if (porcentaje >= 100) {
+        barraPresupuesto.classList.add("rojo");
+      } else if (porcentaje >= 80) {
+        barraPresupuesto.classList.add("amarillo");
+      } else {
+        barraPresupuesto.classList.add("verde");
+      }
+
+      // Mensaje
+      if (total > presupuesto) {
+        textoPresupuesto.textContent =
+          "⚠️ Te pasaste por " + formatearDinero(total - presupuesto) +
+          " (" + porcentaje + "% de " + formatearDinero(presupuesto) + ")";
+      } else {
+        textoPresupuesto.textContent =
+          "Te quedan " + formatearDinero(presupuesto - total) +
+          " de " + formatearDinero(presupuesto) + " (" + porcentaje + "% usado)";
+      }
+    }
+
+    // ----- Respaldo -----
+
+    // Junta TODO lo que hay que respaldar en un solo objeto
+    function crearRespaldo() {
+      return {
+        app: "mis-gastos",      // para reconocer que el archivo es de esta app
+        version: 1,             // por si algún día cambia el formato
+        creado: fechaDeHoy(),
+        presupuesto: presupuesto,
+        gastos: gastos,
+      };
+    }
+
+    // Revisa que un respaldo tenga sentido. Regresa null si está bien,
+    // o un texto explicando el problema
+    function revisarRespaldo(respaldo) {
+      if (typeof respaldo !== "object" || respaldo === null || !Array.isArray(respaldo.gastos)) {
+        return "No encontré gastos en ese archivo.";
+      }
+
+      const nombresValidos = categorias.map((c) => c.nombre); // ["Comida", "Uber", ...]
+
+      for (const gasto of respaldo.gastos) {
+        if (typeof gasto !== "object" || gasto === null) {
+          return "El archivo tiene un gasto dañado.";
+        }
+        if (typeof gasto.monto !== "number" || gasto.monto < 0) {
+          return "Hay un gasto con un monto inválido.";
+        }
+        if (!nombresValidos.includes(gasto.categoria)) {
+          return "Hay un gasto con una categoría que no existe: " + gasto.categoria;
+        }
+        if (typeof gasto.fecha !== "string") {
+          return "Hay un gasto sin fecha.";
+        }
+      }
+
+      const p = respaldo.presupuesto;
+      if (p !== null && p !== undefined && (typeof p !== "number" || p <= 0)) {
+        return "El presupuesto del archivo no es válido.";
+      }
+
+      return null; // ¡todo bien!
+    }
+
+    // Reemplaza los datos actuales por los del respaldo
+    function aplicarRespaldo(respaldo) {
+      if (idEditando !== null) {
+        terminarEdicion(); // por si estabas editando algo
+      }
+
+      // Vaciar el arreglo y llenarlo con los gastos del archivo
+      gastos.length = 0;
+      for (const gasto of respaldo.gastos) {
+        gastos.push({
+          id: crearId(), // ids nuevos, para que nunca choquen
+          monto: gasto.monto,
+          categoria: gasto.categoria,
+          fecha: gasto.fecha,
+          nota: typeof gasto.nota === "string" ? gasto.nota : "",
+        });
+      }
+
+      // Presupuesto: usar el del archivo, o quitarlo si el archivo no traía
+      if (typeof respaldo.presupuesto === "number") {
+        presupuesto = respaldo.presupuesto;
+        guardarEnCajon(CLAVE_PRESUPUESTO, presupuesto);
+        campoPresupuesto.value = presupuesto;
+      } else {
+        presupuesto = null;
+        borrarDelCajon(CLAVE_PRESUPUESTO);
+        campoPresupuesto.value = "";
+      }
+
+      guardarGastos();
+      mostrarResumen();
+      mostrarGastos();
+    }
+
+    // Crea un identificador único, por ejemplo "1798070085763-0", "1798070085763-1"...
+    // Date.now() = milisegundos desde 1970; el contador evita repetir si se crean varios en el mismo milisegundo
+    function crearId() {
+      contadorIds += 1;
+      return Date.now() + "-" + contadorIds;
+    }
+
+    // Quita un gasto del arreglo usando su id
+    function borrarGasto(id) {
+      const posicion = gastos.findIndex((g) => g.id === id);
+      if (posicion === -1) {
+        return; // no se encontró (no debería pasar)
+      }
+      gastos.splice(posicion, 1); // quitar 1 elemento en esa posición
+
+      // Si justo estabas editando este gasto, salir del modo edición
+      if (idEditando === id) {
+        terminarEdicion();
+      }
+
+      guardarGastos();
+      mostrarResumen();
+      mostrarGastos();
+    }
+
+    // Pasa el formulario a modo "editar" y lo llena con los datos del gasto
+    function empezarEdicion(gasto) {
+      idEditando = gasto.id;
+
+      campoMonto.value = gasto.monto;
+      campoCategoria.value = gasto.categoria;
+      campoFecha.value = gasto.fecha;
+      campoNota.value = gasto.nota;
+
+      botonGuardar.textContent = "Guardar cambios";
+      botonCancelar.hidden = false;
+      formulario.classList.add("editando");
+
+      mostrarGastos(); // redibujar para resaltar el gasto que editas
+      formulario.scrollIntoView({ behavior: "smooth" }); // subir hasta el formulario
+      campoMonto.focus();
+    }
+
+    // Regresa el formulario a modo "agregar", vacío
+    function terminarEdicion() {
+      idEditando = null;
+
+      formulario.reset();
+      campoFecha.value = fechaDeHoy();
+
+      botonGuardar.textContent = "Agregar gasto";
+      botonCancelar.hidden = true;
+      formulario.classList.remove("editando");
+
+      mostrarGastos(); // quitar el resaltado
+    }
+
+    // Guarda todos los gastos en localStorage
+    function guardarGastos() {
+      const texto = JSON.stringify(gastos); // convierte el arreglo en texto
+      guardarEnCajon(CLAVE_GUARDADO, texto);
+    }
+
+    // Devuelve la fecha de hoy en el formato que usa el campo de fecha: "2026-12-23"
+    function fechaDeHoy() {
+      const hoy = new Date();
+      const anio = hoy.getFullYear();
+      const mes = String(hoy.getMonth() + 1).padStart(2, "0"); // los meses empiezan en 0
+      const dia = String(hoy.getDate()).padStart(2, "0");
+      return anio + "-" + mes + "-" + dia;
+    }
+
+    // Convierte 150 en "$150.00"
+    function formatearDinero(cantidad) {
+      return cantidad.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+    }
+
+    // Busca el emoji de una categoría por su nombre
+    function buscarEmoji(nombreCategoria) {
+      const categoria = categorias.find((c) => c.nombre === nombreCategoria);
+      return categoria.emoji;
+    }
+
+    // ----- Meses -----
+
+    // Saca el mes de una fecha: "2026-12-23" → "2026-12"
+    function mesDe(fecha) {
+      return fecha.slice(0, 7);
+    }
+
+    // Avanza o retrocede meses: moverMes("2026-12", 1) → "2027-01"
+    function moverMes(mes, cuantos) {
+      const anio = Number(mes.slice(0, 4));
+      const numeroMes = Number(mes.slice(5, 7)); // 1 a 12
+
+      // Date se encarga de los cambios de año: el "mes 13" de 2026 es enero de 2027
+      const nueva = new Date(anio, numeroMes - 1 + cuantos, 1); // (en Date, enero = 0)
+
+      const nuevoMes = String(nueva.getMonth() + 1).padStart(2, "0");
+      return nueva.getFullYear() + "-" + nuevoMes;
+    }
+
+    // Nombre bonito de un mes: "2026-12" → "diciembre de 2026"
+    function nombreDelMes(mes) {
+      const anio = Number(mes.slice(0, 4));
+      const numeroMes = Number(mes.slice(5, 7));
+      return new Date(anio, numeroMes - 1, 1).toLocaleString("es-MX", { month: "long", year: "numeric" });
+    }
+
+    // Los gastos del mes que estamos viendo
+    function gastosDelMesViendo() {
+      return gastos.filter((g) => mesDe(g.fecha) === mesViendo);
+    }
+
+    // Cambia el mes que estás viendo y redibuja todo
+    function cambiarMes(cuantos) {
+      mesViendo = moverMes(mesViendo, cuantos);
+      mostrarResumen();
+      mostrarGastos();
+    }
+
+    // ----- Gráfica por mes -----
+
+    // Medidas del dibujo. ANCHO se ajusta al ancho REAL de la pantalla en mostrarGrafica(),
+    // así 1 unidad = 1 píxel y las letras no se encogen en el celular
+    let ANCHO = 400;
+    const ALTO = 200;
+    const MARGEN_IZQ = 48;   // espacio para los números del eje ($1,000)
+    const MARGEN_DER = 8;
+    const MARGEN_ARRIBA = 22; // espacio para el número arriba de la columna
+    const MARGEN_ABAJO = 24;  // espacio para los nombres de los meses
+    const SVG = "http://www.w3.org/2000/svg";
+
+    // Crea una figura SVG con sus atributos, por ejemplo crearFigura("line", { x1: 0, ... })
+    function crearFigura(tipo, atributos) {
+      const figura = document.createElementNS(SVG, tipo);
+      for (const nombre in atributos) {
+        figura.setAttribute(nombre, atributos[nombre]);
+      }
+      return figura;
+    }
+
+    // Suma lo gastado en un mes: "2026-12" → 634
+    function totalDelMes(mes) {
+      let total = 0;
+      for (const gasto of gastos) {
+        if (mesDe(gasto.fecha) === mes) {
+          total += gasto.monto;
+        }
+      }
+      return total;
+    }
+
+    // Los 6 meses que muestra la gráfica (del más viejo al más nuevo)
+    function mesesDeLaGrafica() {
+      let ultimo = mesDe(fechaDeHoy());
+      // Si el mes que ves no cabe, deslizar la ventana lo justo para que quepa
+      if (mesViendo > ultimo) {
+        ultimo = mesViendo;                // un mes futuro: queda a la derecha
+      } else if (mesViendo < moverMes(ultimo, -5)) {
+        ultimo = moverMes(mesViendo, 5);   // un mes viejo: queda a la izquierda
+      }
+      const meses = [];
+      for (let i = 5; i >= 0; i--) {
+        meses.push(moverMes(ultimo, -i));
+      }
+      return meses;
+    }
+
+    // Nombre corto: "2026-12" → "dic"
+    function nombreCortoDelMes(mes) {
+      const anio = Number(mes.slice(0, 4));
+      const numeroMes = Number(mes.slice(5, 7));
+      return new Date(anio, numeroMes - 1, 1).toLocaleString("es-MX", { month: "short" }).replace(".", "");
+    }
+
+    // Elige números "redondos" para el eje: si lo máximo es 634, el eje llega a 800 de 200 en 200
+    function escalaBonita(maximo) {
+      if (maximo <= 0) {
+        maximo = 1000; // sin datos, un eje cualquiera
+      }
+      const pasoAproximado = maximo / 4; // queremos unas 4 líneas guía
+      const potencia = 10 ** Math.floor(Math.log10(pasoAproximado)); // 1, 10, 100, 1000...
+      let paso = potencia * 10;
+      for (const multiplo of [1, 2, 5, 10]) {
+        if (multiplo * potencia >= pasoAproximado) {
+          paso = multiplo * potencia;
+          break; // salir del ciclo en cuanto encontramos uno que sirve
+        }
+      }
+      return { paso: paso, tope: Math.ceil(maximo / paso) * paso };
+    }
+
+    // Números del eje: "$1,000" (o "$10K" cuando son grandes)
+    function formatearEje(valor) {
+      if (valor >= 10000) {
+        return "$" + (valor / 1000).toLocaleString("es-MX") + "K";
+      }
+      return "$" + valor.toLocaleString("es-MX");
+    }
+
+    // Columna con las esquinas de ARRIBA redondeadas y la base recta
+    function columnaRedondeada(x, y, ancho, alto) {
+      const r = Math.min(4, alto, ancho / 2); // radio de 4, o menos si la columna es muy chaparrita
+      const base = y + alto;
+      return (
+        "M" + x + "," + base +                          // empezar abajo a la izquierda
+        " V" + (y + r) +                                // subir
+        " Q" + x + "," + y + " " + (x + r) + "," + y +  // curvita de la esquina izquierda
+        " H" + (x + ancho - r) +                        // ir a la derecha
+        " Q" + (x + ancho) + "," + y + " " + (x + ancho) + "," + (y + r) + // curvita derecha
+        " V" + base +                                   // bajar
+        " Z"                                            // cerrar la figura
+      );
+    }
+
+    function mostrarTooltip(xCentro, yArriba, mes, total) {
+      tooltip.replaceChildren(); // vaciarlo
+      const valor = document.createElement("strong");
+      valor.textContent = formatearDinero(total);
+      const nombre = document.createElement("span");
+      nombre.textContent = nombreDelMes(mes);
+      tooltip.appendChild(valor);
+      tooltip.appendChild(nombre);
+
+      // Posición en %, para que funcione aunque la gráfica cambie de tamaño
+      tooltip.style.left = (xCentro / ANCHO) * 100 + "%";
+      tooltip.style.top = (yArriba / ALTO) * 100 + "%";
+      tooltip.hidden = false;
+    }
+
+    function ocultarTooltip() {
+      tooltip.hidden = true;
+    }
+
+    // Al tocar una columna: ir a ese mes
+    function irAlMes(mes) {
+      mesViendo = mes;
+      mostrarResumen();
+      mostrarGastos();
+      // La gráfica se redibujó: devolver el foco a la columna (para quien usa teclado)
+      const columna = grafica.querySelector('[data-mes="' + mes + '"]');
+      if (columna !== null && document.activeElement === document.body) {
+        columna.focus();
+      }
+    }
+
+    // Dibuja toda la gráfica
+    function mostrarGrafica() {
+      // Medir cuánto espacio hay de verdad (en el celular es menos que 400)
+      ANCHO = Math.max(260, Math.round(grafica.clientWidth || 400));
+      grafica.setAttribute("viewBox", "0 0 " + ANCHO + " " + ALTO);
+
+      const meses = mesesDeLaGrafica();
+      const totales = meses.map(totalDelMes); // [0, 0, 120, 999, 634, 0]
+
+      // ¿Hasta dónde llega el eje? Hasta el mes más alto... o el presupuesto, si es mayor
+      let maximo = Math.max(...totales);
+      if (presupuesto !== null && presupuesto > maximo) {
+        maximo = presupuesto;
+      }
+      const escala = escalaBonita(maximo);
+
+      const altoDibujo = ALTO - MARGEN_ARRIBA - MARGEN_ABAJO;
+      const anchoDibujo = ANCHO - MARGEN_IZQ - MARGEN_DER;
+      const baseY = MARGEN_ARRIBA + altoDibujo; // la línea del $0
+
+      // Convierte pesos en una altura del dibujo (en SVG, la "y" crece hacia ABAJO)
+      function yDe(valor) {
+        return baseY - (valor / escala.tope) * altoDibujo;
+      }
+
+      grafica.replaceChildren(); // borrar el dibujo anterior
+      ocultarTooltip();
+
+      // 1) Líneas guía y números del eje
+      for (let valor = 0; valor <= escala.tope; valor += escala.paso) {
+        grafica.appendChild(crearFigura("line", {
+          class: "linea-guia",
+          x1: MARGEN_IZQ, x2: ANCHO - MARGEN_DER,
+          y1: yDe(valor), y2: yDe(valor),
+        }));
+        const numero = crearFigura("text", {
+          class: "texto-eje",
+          x: MARGEN_IZQ - 6, y: yDe(valor) + 4,
+          "text-anchor": "end", // alinear a la derecha
+        });
+        numero.textContent = formatearEje(valor);
+        grafica.appendChild(numero);
+      }
+
+      // 2) Una columna por mes
+      const banda = anchoDibujo / meses.length;   // espacio de cada mes
+      const anchoColumna = Math.min(24, banda * 0.6);
+
+      for (let i = 0; i < meses.length; i++) {
+        const mes = meses[i];
+        const total = totales[i];
+        const esElegido = mes === mesViendo;
+        const xCentro = MARGEN_IZQ + banda * i + banda / 2;
+        const alto = baseY - yDe(total);
+
+        // Grupo = columna + zona invisible + texto, que se comportan como un botón
+        const grupo = crearFigura("g", {
+          class: "columna-grupo",
+          tabindex: 0,          // que se pueda llegar con la tecla Tab
+          role: "button",
+          "data-mes": mes,
+          "aria-label": nombreDelMes(mes) + ": " + formatearDinero(total),
+        });
+
+        grupo.appendChild(crearFigura("rect", {
+          class: "zona",
+          x: MARGEN_IZQ + banda * i, y: MARGEN_ARRIBA,
+          width: banda, height: altoDibujo,
+        }));
+
+        if (alto > 0) {
+          grupo.appendChild(crearFigura("path", {
+            class: esElegido ? "columna elegida" : "columna",
+            d: columnaRedondeada(xCentro - anchoColumna / 2, yDe(total), anchoColumna, alto),
+          }));
+        }
+
+        // Nombre del mes abajo
+        const etiquetaMes = crearFigura("text", {
+          class: esElegido ? "texto-eje texto-elegido" : "texto-eje",
+          x: xCentro, y: ALTO - 6,
+          "text-anchor": "middle",
+        });
+        etiquetaMes.textContent = nombreCortoDelMes(mes);
+        grupo.appendChild(etiquetaMes);
+
+        // Solo el mes elegido lleva su número arriba (los demás, en el tooltip y la tabla)
+        if (esElegido && total > 0) {
+          const valor = crearFigura("text", {
+            class: "texto-valor",
+            x: xCentro, y: yDe(total) - 6,
+            "text-anchor": "middle",
+          });
+          valor.textContent = formatearDinero(total);
+          grupo.appendChild(valor);
+        }
+
+        // Mouse y teclado
+        grupo.addEventListener("pointerenter", function () { mostrarTooltip(xCentro, yDe(total), mes, total); });
+        grupo.addEventListener("pointerleave", ocultarTooltip);
+        grupo.addEventListener("focus", function () { mostrarTooltip(xCentro, yDe(total), mes, total); });
+        grupo.addEventListener("blur", ocultarTooltip);
+        grupo.addEventListener("click", function () { irAlMes(mes); });
+        grupo.addEventListener("keydown", function (evento) {
+          if (evento.key === "Enter" || evento.key === " ") {
+            evento.preventDefault();
+            irAlMes(mes);
+          }
+        });
+
+        grafica.appendChild(grupo);
+      }
+
+      // 3) Línea del presupuesto (encima de las columnas)
+      if (presupuesto !== null) {
+        grafica.appendChild(crearFigura("line", {
+          class: "linea-presupuesto",
+          x1: MARGEN_IZQ, x2: ANCHO - MARGEN_DER,
+          y1: yDe(presupuesto), y2: yDe(presupuesto),
+        }));
+        const textoLimite = crearFigura("text", {
+          class: "texto-eje texto-presupuesto",
+          x: ANCHO - MARGEN_DER, y: yDe(presupuesto) - 5,
+          "text-anchor": "end",
+        });
+        textoLimite.textContent = "Presupuesto " + formatearEje(presupuesto);
+        grafica.appendChild(textoLimite);
+      }
+
+      // 4) La tabla con los mismos datos
+      tablaMeses.replaceChildren();
+      for (let i = 0; i < meses.length; i++) {
+        const fila = document.createElement("tr");
+        const celdaMes = document.createElement("td");
+        celdaMes.textContent = nombreDelMes(meses[i]);
+        const celdaTotal = document.createElement("td");
+        celdaTotal.textContent = formatearDinero(totales[i]);
+        fila.appendChild(celdaMes);
+        fila.appendChild(celdaTotal);
+        tablaMeses.appendChild(fila);
+      }
+    }
+
+    // Calcula y dibuja el total del mes y cuánto va en cada categoría
+    function mostrarResumen() {
+      // Quedarnos solo con los gastos del mes que estamos viendo
+      const gastosDelMes = gastosDelMesViendo();
+
+      // No dejar avanzar más allá del mes de hoy... a menos que hayas anotado
+      // algún gasto con fecha futura (por ejemplo, la inscripción del gym de enero)
+      let ultimoMes = mesDe(fechaDeHoy());
+      for (const gasto of gastos) {
+        if (mesDe(gasto.fecha) > ultimoMes) {
+          ultimoMes = mesDe(gasto.fecha);
+        }
+      }
+      botonMesSiguiente.disabled = mesViendo >= ultimoMes;
+
+      // Una "alcancía" por categoría, todas empezando en 0
+      const porCategoria = {};
+      for (const categoria of categorias) {
+        porCategoria[categoria.nombre] = 0;
+      }
+
+      // Recorrer los gastos del mes y sumar
+      let total = 0;
+      for (const gasto of gastosDelMes) {
+        total += gasto.monto;
+        porCategoria[gasto.categoria] += gasto.monto;
+      }
+
+      // Mostrar el nombre del mes y el total
+      nombreMes.textContent = nombreDelMes(mesViendo);
+      totalMes.textContent = formatearDinero(total);
+
+      // Presupuesto y gráfica (van ANTES del "return" de abajo, para que también se vean con $0)
+      mostrarPresupuesto(total);
+      mostrarGrafica();
+
+      // Dibujar una barra por cada categoría que tenga gastos
+      listaCategorias.innerHTML = "";
+
+      if (total === 0) {
+        const aviso = document.createElement("li");
+        aviso.className = "vacio";
+        aviso.textContent = "No hay gastos en este mes 🎉";
+        listaCategorias.appendChild(aviso);
+        return; // no hay nada más que dibujar
+      }
+
+      for (const categoria of categorias) {
+        const cantidad = porCategoria[categoria.nombre];
+        if (cantidad === 0) {
+          continue; // saltar categorías sin gastos
+        }
+
+        const porcentaje = Math.round((cantidad / total) * 100);
+
+        const elemento = document.createElement("li");
+
+        const fila = document.createElement("div");
+        fila.className = "fila";
+        const nombre = document.createElement("span");
+        nombre.textContent = categoria.emoji + " " + categoria.nombre;
+        const monto = document.createElement("span");
+        monto.textContent = formatearDinero(cantidad) + " · " + porcentaje + "%";
+        fila.appendChild(nombre);
+        fila.appendChild(monto);
+
+        const barraFondo = document.createElement("div");
+        barraFondo.className = "barra-fondo";
+        const barra = document.createElement("div");
+        barra.className = "barra";
+        barra.style.width = porcentaje + "%"; // el ancho depende del porcentaje
+        barraFondo.appendChild(barra);
+
+        elemento.appendChild(fila);
+        elemento.appendChild(barraFondo);
+        listaCategorias.appendChild(elemento);
+      }
+    }
+
+    // Borra la lista de la pantalla y la vuelve a dibujar con los gastos del mes que estás viendo
+    function mostrarGastos() {
+      lista.innerHTML = "";
+
+      const delMes = gastosDelMesViendo();
+      tituloLista.textContent = "Gastos de " + nombreDelMes(mesViendo);
+
+      if (delMes.length === 0) {
+        const aviso = document.createElement("li");
+        aviso.className = "vacio";
+        aviso.textContent = "No registraste gastos en este mes.";
+        lista.appendChild(aviso);
+        return;
+      }
+
+      for (const gasto of delMes) {
+        const elemento = document.createElement("li");
+        if (gasto.id === idEditando) {
+          elemento.classList.add("editando"); // resaltar el que estás editando
+        }
+
+        const info = document.createElement("span");
+        info.textContent = buscarEmoji(gasto.categoria) + " " + gasto.categoria + " · " + gasto.fecha;
+        if (gasto.nota !== "") {
+          info.textContent += " · " + gasto.nota;
+        }
+
+        const monto = document.createElement("strong");
+        monto.textContent = formatearDinero(gasto.monto);
+
+        // Botón para editar ESTE gasto
+        const botonEditar = document.createElement("button");
+        botonEditar.className = "boton-icono boton-editar"; // dos clases a la vez
+        botonEditar.textContent = "✏️";
+        botonEditar.title = "Editar gasto";
+        botonEditar.addEventListener("click", function () {
+          empezarEdicion(gasto);
+        });
+
+        // Botón para borrar ESTE gasto
+        const botonBorrar = document.createElement("button");
+        botonBorrar.className = "boton-icono boton-borrar";
+        botonBorrar.textContent = "✕";
+        botonBorrar.title = "Borrar gasto"; // texto que sale al pasar el mouse
+        botonBorrar.addEventListener("click", function () {
+          const mensaje = "¿Borrar " + formatearDinero(gasto.monto) + " de " + gasto.categoria + "?";
+          if (confirm(mensaje)) {
+            borrarGasto(gasto.id);
+          }
+        });
+
+        // Monto y botones juntos, a la derecha
+        const derecha = document.createElement("span");
+        derecha.className = "derecha";
+        derecha.appendChild(monto);
+        derecha.appendChild(botonEditar);
+        derecha.appendChild(botonBorrar);
+
+        elemento.appendChild(info);
+        elemento.appendChild(derecha);
+        lista.appendChild(elemento);
+      }
+    }
+
+    // ===== 4. PREPARAR LA PÁGINA AL ABRIRLA =====
+
+    // Crear una <option> por cada categoría
+    for (const categoria of categorias) {
+      const opcion = document.createElement("option");
+      opcion.value = categoria.nombre;
+      opcion.textContent = categoria.emoji + " " + categoria.nombre;
+      campoCategoria.appendChild(opcion);
+    }
+
+    // Poner la fecha de hoy por defecto
+    campoFecha.value = fechaDeHoy();
+
+    // Si ya hay presupuesto, mostrarlo en su campo; si no, dejar el cuadro abierto
+    if (presupuesto === null) {
+      ajustePresupuesto.open = true;
+    } else {
+      campoPresupuesto.value = presupuesto;
+    }
+
+    // Dibujar el resumen y los gastos que ya estaban guardados
+    mostrarResumen();
+    mostrarGastos();
+
+    // ===== 5. QUÉ PASA AL DAR "AGREGAR GASTO" / "GUARDAR CAMBIOS" =====
+    formulario.addEventListener("submit", function (evento) {
+      evento.preventDefault(); // ¡No recargues la página!
+
+      if (idEditando === null) {
+        // --- Modo AGREGAR: crear un gasto nuevo ---
+        const gasto = {
+          id: crearId(),
+          monto: Number(campoMonto.value),
+          categoria: campoCategoria.value,
+          fecha: campoFecha.value,
+          nota: campoNota.value.trim(),
+        };
+        gastos.push(gasto); // agregarlo al final del arreglo
+      } else {
+        // --- Modo EDITAR: cambiar los datos del gasto que ya existe ---
+        const gasto = gastos.find((g) => g.id === idEditando);
+        gasto.monto = Number(campoMonto.value);
+        gasto.categoria = campoCategoria.value;
+        gasto.fecha = campoFecha.value;
+        gasto.nota = campoNota.value.trim();
+        // (el id NO cambia: sigue siendo el mismo gasto)
+      }
+
+      // Ir al mes del gasto, para que lo veas (si no, "desaparecería" si es de otro mes)
+      mesViendo = mesDe(campoFecha.value);
+
+      guardarGastos();    // guardarlo para que no se pierda
+      mostrarResumen();   // recalcular los totales
+      terminarEdicion();  // dejar el formulario vacío, en modo "agregar" (y redibuja la lista)
+      campoMonto.focus();
+    });
+
+    // ===== FLECHAS DE MES =====
+    botonMesAnterior.addEventListener("click", function () {
+      cambiarMes(-1);
+    });
+    botonMesSiguiente.addEventListener("click", function () {
+      cambiarMes(1);
+    });
+
+    // ===== 6. BOTÓN "CANCELAR EDICIÓN" =====
+    botonCancelar.addEventListener("click", function () {
+      terminarEdicion(); // salir sin guardar nada
+    });
+
+    // ===== 7. GUARDAR EL PRESUPUESTO =====
+    formPresupuesto.addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      presupuesto = Number(campoPresupuesto.value);
+      guardarEnCajon(CLAVE_PRESUPUESTO, presupuesto); // se guarda como texto solito
+      mostrarResumen();               // recalcular la barra con el nuevo límite
+      ajustePresupuesto.open = false; // cerrar el cuadro
+    });
+
+    // ===== 8. DESCARGAR RESPALDO =====
+    botonExportar.addEventListener("click", function () {
+      if (gastos.length === 0) {
+        alert("Todavía no tienes gastos que respaldar.");
+        return;
+      }
+
+      // 1) Convertir los datos a texto bonito (con sangría de 2 espacios)
+      const texto = JSON.stringify(crearRespaldo(), null, 2);
+
+      // 2) Meter ese texto en un "archivo" que vive en la memoria del navegador
+      const archivo = new Blob([texto], { type: "application/json" });
+      const direccion = URL.createObjectURL(archivo);
+
+      // 3) Crear un enlace invisible que lo descargue, y "darle clic"
+      const enlace = document.createElement("a");
+      enlace.href = direccion;
+      enlace.download = "gastos-respaldo-" + fechaDeHoy() + ".json"; // nombre del archivo
+      enlace.click();
+
+      // 4) Liberar la memoria del archivo temporal
+      URL.revokeObjectURL(direccion);
+    });
+
+    // ===== 9. IMPORTAR RESPALDO =====
+
+    // El botón bonito "presiona" el selector de archivos escondido
+    botonImportar.addEventListener("click", function () {
+      campoImportar.click();
+    });
+
+    // Cuando eliges un archivo...
+    campoImportar.addEventListener("change", async function () {
+      const archivo = campoImportar.files[0];
+      if (archivo === undefined) {
+        return; // cerraste la ventana sin elegir nada
+      }
+
+      const texto = await archivo.text(); // esperar a que se lea el archivo
+      campoImportar.value = "";           // limpiar, para poder elegir el mismo archivo otra vez
+
+      // ¿Es JSON de verdad?
+      let respaldo;
+      try {
+        respaldo = JSON.parse(texto);
+      } catch (error) {
+        alert("Ese archivo no es un respaldo válido 😕");
+        return;
+      }
+
+      // ¿Tiene datos que tengan sentido?
+      const problema = revisarRespaldo(respaldo);
+      if (problema !== null) {
+        alert("No se pudo importar: " + problema);
+        return;
+      }
+
+      // Confirmar, porque esto REEMPLAZA lo que tienes ahora
+      const mensaje =
+        "Esto va a REEMPLAZAR tus " + gastos.length + " gastos actuales por los " +
+        respaldo.gastos.length + " del respaldo. ¿Continuar?";
+      if (!confirm(mensaje)) {
+        return;
+      }
+
+      aplicarRespaldo(respaldo);
+      alert("✅ Listo: se importaron " + respaldo.gastos.length + " gastos.");
+    });
+
+    // Si cambia el tamaño de la ventana (o giras el celular), volver a dibujar la gráfica
+    window.addEventListener("resize", mostrarGrafica);
+
+    // ===== INSTALAR EL "SERVICE WORKER" (para que funcione sin internet) =====
+    // Solo funciona desde una dirección web (http/https), no abriendo el archivo directo;
+    // por eso, si falla, no pasa nada: la app sigue funcionando igual
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () {
+        // aquí no se puede (por ejemplo, abierta como archivo): lo ignoramos
+      });
+    }
+
+    // ===== 10. SELECTOR DE TEMA (día / noche / automático) =====
+    // (las funciones del tema están en el <script> del <head>)
+    const selectorTema = document.getElementById("selector-tema");
+    selectorTema.value = preferenciaTema; // mostrar lo que elegiste antes
+
+    selectorTema.addEventListener("change", function () {
+      preferenciaTema = selectorTema.value;          // 1) recordarlo en memoria
+      aplicarTema();                                 // 2) aplicarlo YA
+      guardarEnCajon(CLAVE_TEMA, preferenciaTema);   // 3) intentar guardarlo para la próxima vez
+    });
+  </script>
+
+</body>
+</html>
