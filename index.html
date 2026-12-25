@@ -695,12 +695,23 @@
       line-height: 1;
     }
 
+    /* Título que se puede tocar para abrir/cerrar (se ve como los títulos de las tarjetas) */
+    .titulo-desplegable {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--texto-suave);
+    }
+
+    details[open] > .titulo-desplegable {
+      margin-bottom: 8px;
+    }
+
     /* ===== Círculo cromático ===== */
     .rueda-contenedor {
       position: relative;
-      width: 220px;
-      height: 220px;
-      margin: 18px auto 12px;
+      width: 160px;           /* más chica (antes 220px) */
+      height: 160px;
+      margin: 14px auto 10px;
     }
 
     /* El aro de colores: un degradado que va ALREDEDOR (conic), con la misma luz e intensidad
@@ -715,7 +726,7 @@
         oklch(0.62 0.19 240), oklch(0.62 0.19 270), oklch(0.62 0.19 300), oklch(0.62 0.19 330),
         oklch(0.62 0.19 360));
       /* "Agujero" en medio para que sea un aro. "closest-side" = medir hasta la ORILLA del
-         círculo (110px), no hasta la esquina: lo de adentro del 70% (77px) se vuelve transparente */
+         círculo (80px), no hasta la esquina: lo de adentro del 70% (56px) se vuelve transparente */
       mask: radial-gradient(circle closest-side, transparent 70%, #000 71%);
       -webkit-mask: radial-gradient(circle closest-side, transparent 70%, #000 71%);
       cursor: pointer;
@@ -732,22 +743,22 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 26px;
-      height: 26px;
-      margin: -13px 0 0 -13px;     /* centrarlo */
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;     /* centrarlo */
       border-radius: 50%;
       background: oklch(0.62 0.19 var(--tono));
       border: 4px solid #ffffff;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      /* girar "tono" grados y luego subir hasta la mitad del aro (entre 77px y 110px) */
-      transform: rotate(calc(var(--tono) * 1deg)) translateY(-94px);
+      /* girar "tono" grados y luego subir hasta la mitad del aro (entre 56px y 80px) */
+      transform: rotate(calc(var(--tono) * 1deg)) translateY(-68px);
       pointer-events: none;
     }
 
     /* La muestra del centro */
     .muestra-color {
       position: absolute;
-      inset: 40px;   /* un círculo dentro del agujero del aro */
+      inset: 28px;   /* un círculo dentro del agujero del aro */
       border-radius: 50%;
       background-color: var(--fondo);
       display: flex;
@@ -759,14 +770,14 @@
     }
 
     .muestra-titulo {
-      font-size: 28px;
+      font-size: 22px;
       font-weight: 700;
       color: var(--acento);
     }
 
     .muestra-boton {
-      padding: 4px 12px;
-      font-size: 13px;
+      padding: 3px 10px;
+      font-size: 12px;
       font-weight: 600;
       color: #ffffff;
       background: var(--degradado);
@@ -1163,7 +1174,9 @@
   <section class="pestana" id="pestana-ajustes" role="tabpanel" aria-labelledby="tab-ajustes" hidden>
     <!-- 🎨 Personalizar: elegir el color de la app con un círculo cromático -->
     <section class="tarjeta">
-      <h2 class="titulo-tarjeta">🎨 Personaliza tu color</h2>
+      <!-- Escondido hasta que lo toques (igual que "🎯 Cambiar presupuesto") -->
+      <details id="personalizar">
+      <summary class="titulo-desplegable">🎨 Personaliza tu color</summary>
       <p class="etiqueta">Toca o arrastra en el círculo. De noche, tu color se oscurece solo.</p>
 
       <div class="rueda-contenedor">
@@ -1190,6 +1203,7 @@
         <button type="button" data-tono="350" aria-label="Rosa">🩷</button>
       </div>
       <button type="button" class="boton-secundario" id="restablecer-color">↺ Regresar al morado original</button>
+      </details>
     </section>
     <!-- Tus categorías: agregar y quitar desde la app -->
     <section class="tarjeta">
